@@ -248,14 +248,27 @@ Loop:
  jr nc,.motion
  inc [hl]
 .motion
+ ; Original Game Boy needs three blanks per step, Color only two.
+ ld b,8
+ ld a,[$c00a]
+ ld c,a
+ ld a,[$c00e]
+ or c
+ jr z,.distance
+IF DEF(DMG)
+ ld b,16
+ELSE
+ ld b,24
+ENDC
+.distance
  ld a,[Travel]
  add [hl]
- cp 8
+ cp b
  jr nc,.moving
  ld [Travel],a
  jp .gate
 .moving
- sub 8
+ sub b
  ld [Travel],a
  call Turn
  ld hl,Age
@@ -303,8 +316,6 @@ Loop:
  add 15
  cp 33
  jr nc,.edge
- call FlatGate
- jr nz,.edge
  ld a,14
  ld [$c00d],a
 .edge
@@ -376,8 +387,6 @@ Loop:
  ld a,[$c00d]
  or a
  jr nz,.aloft
- call FlatGate
- jr nz,.level
  ld a,[Age]
  cp 21
  jr c,.level
@@ -427,23 +436,9 @@ Loop:
  ld bc,384
  call Copy
  ld a,[SplashSize]
- or a
- jr nz,.standard
- call FlatGate
- jr z,.standard
- ld a,[Age]
- cp 22
- jr c,.plain
- ld a,21
-.plain
- add 26
- jr .stamp
-.standard
- ld a,[SplashSize]
  ld b,a
  ld a,[Age]
  add b
-.stamp
  inc a
  ld [$2000],a
  ld hl,$4400
@@ -600,16 +595,6 @@ Splash:
  xor a
  ld [Age],a
  ret
-FlatGate:
- ld a,[$c00a]
- ld e,a
- ld d,0
- ld hl,Plain
- add hl,de
- ld a,[hl]
- or a
- ret
-Plain: db 0,1,1,0,1,1,0,1,1,0,1,1
 GateLane:
  ld a,[$c00a]
  ld e,a

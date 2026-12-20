@@ -73,12 +73,12 @@ export function marker(x, y, n) {
 
 // Only mirror horizontally. The far lip sits above the foreshortened
 // deck and the flotation collars cast a shadow below the waterline.
-export function deck(x, y, n, ramp = true) {
+export function deck(x, y, n) {
   if (n >= 60) return marker(x, y < 0 ? -1 - y : y, n >> 1);
   const scale = 0.24 + 0.76 * (n / 59) ** 1.35;
   const u = (x + 0.5) / scale, v = (y + 0.5) / scale;
   const width = 34 + (v + 17) * 0.32;
-  if (ramp && v >= -17 && v <= 10 && u <= width) {
+  if (v >= -17 && v <= 10 && u <= width) {
     if (v < -15.5 || u > width - 1.4 || v > 8) return 1;
     if (v < -13 || u > width - 4) return 9;
     if (u > width - 7 || v > 5) return 13;

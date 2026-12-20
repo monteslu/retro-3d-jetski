@@ -12,7 +12,8 @@ oldy=$8a
 face=$8b
 spin=$8e
 speed=$88       ; 0..32, full throttle advances half a course unit per frame
-travel=$89      ; fractional forward distance in 1/64 units
+travel=$89      ; fractional distance to the next step
+spacing=$8c
 drift=$8f       ; signed eighths of a pixel/frame
 fraction=$92
 gateColor=$99
@@ -149,9 +150,6 @@ Race
     tax
     lda SeaLift,x
     sta ty
-    ldx gates
-    lda PlainGate,x
-    bne OnWater
     lda spin
     cmp #38
     bcc OnWater
@@ -218,17 +216,24 @@ Gas
     bcs Advance
     inc speed
 Advance
+    ldx #64
+    lda gates
+    ora lap
+    beq RunUp
+    ldx #112
+RunUp
+    stx spacing
     lda speed
     beq Idle
     clc
     adc travel
-    cmp #64
+    cmp spacing
     bcs Progress
     sta travel
 Idle
     jmp Music
 Progress
-    sbc #64
+    sbc spacing
     sta travel
     lda speed
     cmp #32
@@ -266,9 +271,6 @@ Crossing
     bcc Edge
     cmp #29
     bcs Edge
-    ldx gates
-    lda PlainGate,x
-    bne Edge
     lda #42
     sta air
 Edge
@@ -320,8 +322,6 @@ TurnOffset
     .byte 0,11,22,33,44,55,66
 Line
     .byte TURNLINE
-PlainGate
-    .byte 0,1,1,1,0,1,1
 Route
     .byte 72,33,85,118,67,28,95
 Music
@@ -419,20 +419,6 @@ Dry
     lda spin
     lsr
     lsr
-    cmp #11
-    bcs ResultGlyph
-    lsr
-    ldx gates
-    beq ResultGlyph
-    cpx #4
-    beq ResultGlyph
-    cmp #5
-    bcc PlainSize
-    lda #4
-PlainSize
-    clc
-    adc #6
-ResultGlyph
     tax
     lda #<Ring
     clc

@@ -2,7 +2,7 @@
 
 **Three laps, two courses, nineteen systems.** Bank through the S-bends of Breakwater Bay or race five rivals around Crater Atoll. Hit a ramp, straighten out in the air and catch the wake of the rider ahead.
 
-[Watch all 20 builds in 720p](https://github.com/monteslu/retro-3d-jetski/releases/download/v0.1.10/Reef-Rush-20-builds-720p.mp4) · [Download the games](https://github.com/monteslu/retro-3d-jetski/releases/latest/download/Reef-Rush-games.zip)
+[Watch all 20 builds in 720p](https://github.com/monteslu/retro-3d-jetski/releases/download/v0.1.11/Reef-Rush-20-builds-720p.mp4) · [Download the games](https://github.com/monteslu/retro-3d-jetski/releases/latest/download/Reef-Rush-games.zip)
 
 **Built with [romdev](https://romdev.org/)** · [GitHub](https://github.com/monteslu/romdev) · [Discord](https://discord.gg/y7fBeNWBrX)
 
@@ -65,7 +65,7 @@ The [race engine](src/race.h) uses world coordinates, a fixed-point heading, dep
 
 **Try [NES](downloads/JetSki-nes.nes) first.** Hold Up or the primary action button and steer with Left and Right. Launch off the opening ramp, bank left, then swing hard right. Start steering before the apex. If you hold the throttle straight through a bend, the ski will run wide. Release the throttle after the result and press it again to retry.
 
-Sprint is a solo challenge. Four of the twelve gates have ramps. Use the open gates to set up your next turn. Clear nine of twelve gates **on each lap**. The second lap mirrors the course. Four consecutive passes increase your speed until you miss. On Atari 2600 the target is five of seven per lap, with ramps at gates one and five.
+Sprint is a solo challenge. Every pair of posts frames a ramp. Use the longer stretch after landing to line up the next jump. NES mixes four ramps with single-buoy turns. Clear nine of twelve gates **on each lap**. The second lap mirrors the course. Four consecutive passes increase your speed until you miss. On Atari 2600 the target is five of seven per lap.
 
 **Set up the next turn before you land.** The gates move across the racing line. Aim for the chevrons and let go of the steering as you touch down. On the twin-pylon courses, hold the throttle button and Down through the landing spray for extra speed. On NES and Atari 2600, keep the throttle on and level the ski for a smaller bonus.
 
@@ -188,6 +188,12 @@ Hold A or Up to build speed. Release to coast, or press Down without throttle to
 
 Mode 1 combines shared tiles and 128 shoreline maps. Line up between the striped gate posts and aim for the ramp chevrons.
 
+The second SNES jump, from approach to splashdown.
+
+| Approach | Airborne | Landing |
+| --- | --- | --- |
+| ![Ramp deck](screenshots/snes/ramp-deck.png) | ![Jump](screenshots/snes/ramp-air.png) | ![Splashdown](screenshots/snes/ramp-water.png) |
+
 ### Macintosh II Mono
 
 [Crater Atoll controls](#crater-atoll) · [Source](src/mac.c)
@@ -235,13 +241,15 @@ node scripts/gallery.js
 npm test
 ```
 
-The build command accepts any identifier in [systems.json](systems.json). The play script sends inputs through romdev, captures screenshots or a video and shuts down its session. Let a capture finish before rebuilding the same target. Both commands use the same romdev session. The test command checks the circuit geometry, course headings and SNES background mode, then rebuilds each target in sequence and compares every output byte to the matching download. The course data is already included. Only the optional course import script needs the sibling Cartwheel example checkout.
+The build command accepts any identifier in [systems.json](systems.json). The play script sends inputs through romdev, captures screenshots or a video and shuts down its session. Let a capture finish before rebuilding the same target. Both commands use the same romdev session. The test command checks the circuit geometry, course headings, ramp graphics and SNES background mode, then rebuilds each target in sequence and compares every output byte to the matching download. It then replays the second SNES jump and checks the deck pixels with FFmpeg. The course data is already included. Only the optional course import script needs the sibling Cartwheel example checkout.
 
 Run `node scripts/previews.js` with FFmpeg and ffprobe installed to regenerate and verify the GIFs from the romdev recordings.
 
 Run `python3 scripts/showcase.py` to assemble the 99-second reel from the recordings in `downloads/`. The script uses FFmpeg with librsvg and the Lato font family. It keeps the original game speed and crossfades the game soundtracks. The Mac preview player only supports a fixed chime, so the Amiga tune continues across both Macintosh clips in the showcase. The standalone recordings retain their own audio.
 
 ## Replaying the races
+
+Run `node scripts/play.js snes --ramps` to capture the approach, takeoff and landing at the second ramp in `build/ramps/snes/`. This works on all 15 twin-post and Atari 2600 builds. It checks the gate counter and flight timer in emulator memory except on Genesis, where the three images are for visual review. The SNES test compares the second ramp chevron with its reviewed screenshot. The winning SNES replay also checks for a launch after each of the first eleven gates.
 
 `node scripts/check-glide.js` reads speed from emulator memory on 15 builds and checks acceleration, coasting and coming to rest.
 

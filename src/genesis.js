@@ -83,7 +83,7 @@ export function makeProject() {
                   deck(
                     (block * 32 + col * 8 + (j & 7)) * 0.9,
                     row * 24 + sub * 8 + (j >> 3) - 24,
-                    i >= 30 ? i * 2 : Math.round((i % 15) * 59 / 14), i < 15,
+                    i * 2 + 1,
                   ),
                 ),
               );

@@ -195,8 +195,6 @@ loop:
  bcc .side
  cmp #$43
  bcs .side
- jsr rampOffset
- bne .side
  lda #$38
  sta $43
 .side:
@@ -297,8 +295,6 @@ loop:
  sta $01
  lda $43
  bne .airborne
- jsr rampOffset
- bne .sea
  ; Ride up the deck during the last six phases before launch.
  lda $42
  bne .sea
@@ -366,12 +362,12 @@ loop:
  ldy #$5180
  ldx #$0400
  jsr map
- jsr gatePose
+ lda $06
  ora #$40
  ldy #$5800
  ldx #$0480
  jsr map
- jsr gatePose
+ lda $06
  ora #$80
  ldy #$4010
  ldx #$0800
@@ -821,30 +817,6 @@ hudX:
 hudTile:
  db 243,240,230,244,245,245,245,245
 
-; Preserve indices 60..63 for race results.
-gatePose:
- lda $42
- beq +
- lda $06
- rts
-+
- jsr rampOffset
- sta $59
- lda $06
- lsr
- clc
- adc $59
- rts
-rampOffset:
- rep #$20
- lda $40
- and #$000f
- tax
- sep #$20
- lda types,x
- rts
-types:
- db 0,30,30,0,30,30,0,30,30,0,30,30,0,0,0,0
 lanes:
  db 128,96,144,160,128,112,144,160,112,96,128,144
 ; Signed eighths of a pixel. Lean into a turn, coast sideways on release.
@@ -973,6 +945,18 @@ throttle:
 .add:
  clc
  adc $48
+ ; Keep the opening run-up. The next deck is 50% farther away.
+ sta $4b
+ lda $40
+ ora $45
+ beq .opening
+ lda $4b
+ cmp #$60
+ bcc .save
+ sbc #$60
+ bra .save
+.opening:
+ lda $4b
  cmp #$40
  bcc .save
  sbc #$40

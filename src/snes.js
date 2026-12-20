@@ -55,7 +55,7 @@ export function makeProject() {
     for (let y = 0; y < 18; y++)
       for (let x = 0; x < 8; x++) {
         const t = Uint8Array.from({ length: 64 }, (_, i) =>
-          deck(x * 8 + (i & 7), y * 8 + (i >> 3) - 72, n >= 60 ? n : Math.round((n % 30) * 59 / 29), n < 30));
+          deck(x * 8 + (i & 7), y * 8 + (i >> 3) - 72, n));
         if (!t.some(Boolean)) continue;
         if (++id > 64) throw Error('deck overflow ' + n);
         tile(chr, id - 1, t);

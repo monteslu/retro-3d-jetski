@@ -94,10 +94,11 @@ try {
   if (['sms', 'gg', 'msx', 'msx2', 'gb', 'gbc'].includes(platform)) {
     const gb = platform.startsWith('gb');
     route = [];
-    for (let i = 0; i < (platform === 'gbc' ? 11 : 7); i++) {
+    for (let i = 0; i < 5; i++) {
       const dx = bends[i % 6] + shift(i) / (gb ? 1 : 2),
         tick = gb ? (platform === 'gb' ? 3 : 2) : 2;
-      const duration = tick * ((i === 0 ? (gb ? 4 : 6) : 0) + (gb ? (i < 4 ? 24 : 20) : i < 4 ? 48 : 39));
+      const duration = tick * (i === 0 ? (gb ? 28 : 54)
+        : gb && platform === 'gb' ? (i < 4 ? 48 : 40) : i < 4 ? 72 : 56);
       const steer = Math.min(duration - tick, tick * Math.round(Math.abs(dx) * (gb ? 0.5 : 2 / 3)));
       if (steer) route.push(step(steer, 'a', 'up', dx > 0 ? 'right' : 'left'));
       route.push(step(duration - steer, 'a', 'up'));
@@ -107,8 +108,8 @@ try {
   if (ticks[platform]) {
     const scale = ticks[platform];
     route = [];
-    for (let i = 0; i < Math.ceil(12 / scale) + 1; i++) {
-      const duration = Math.round((i === 0 ? 56 : i < 4 ? 52 : 43) * scale),
+    for (let i = 0; i < 5; i++) {
+      const duration = Math.round((i === 0 ? 56 : (i < 4 ? 154 : 128) / (scale === 1 ? 1 : 2)) * scale),
         turn = bends[i % 6] + shift(i) / 2;
       const steer = Math.round(Math.abs(turn) * scale),
         coast = Math.floor((duration - steer) / 2);
@@ -132,8 +133,8 @@ try {
         const goal = !win && mark === 93 ? 118 : lap === 1 ? 160 - mark : mark;
         const n = Math.abs(goal - x);
         if (n) route.push(step(n, 'b', goal > x ? 'right' : 'left'));
-        if (!win && mark === 126) route.push(step(28), step(66, 'b'));
-        else route.push(step((route.length ? (win ? 88 : 86) : 104) - n, 'b'));
+        if (!win && mark === 126) route.push(step(28), step(132, 'b'));
+        else route.push(step((route.length ? 151 : 104) - n, 'b'));
         x = goal;
       }
     }
@@ -161,7 +162,7 @@ try {
       snes = platform === 'snes';
     route = [];
     for (let i = 0; i < (win ? 36 : nes ? 12 : 6); i++) {
-      const duration = nes ? (i === 0 ? 56 : i < 4 ? 52 : 43) : !i ? 136 : i < 4 ? 120 : 96;
+      const duration = nes ? (i === 0 ? 56 : i < 4 ? 52 : 43) : !i ? 136 : i < 4 ? 180 : 144;
       const diff =
         bends[i % 6] * (i >= 12 && i < 24 ? -1 : 1) + (nes ? 0 : snes ? shift(i) * 0.6875 : shift(i));
       const distance = Math.round(Math.abs(diff) * (nes ? 1 : snes ? 2 : 3));
@@ -219,7 +220,10 @@ try {
       route = route.slice(24, 84);
     }
   }
-  if (win) {
+  if (process.argv.includes('--ramps')) {
+    const { checkRamps } = await import('./check-ramps.js');
+    await checkRamps(platform, call, route);
+  } else if (win) {
     if (!['gba', 'snes', 'nes', 'genesis', 'atari2600'].includes(platform))
       throw Error('No winning replay recorded for this target');
     let raceAddress;
@@ -245,7 +249,7 @@ try {
         const gate = checkpoints.indexOf(end) + 1;
         const state = await snesState();
         assert.equal(state[0x40], gate);
-        assert.equal(state[0x43] > 0, gate % 3 === 1, 'SNES launch at gate ' + gate);
+        assert.ok(state[0x43] > 0, 'SNES launch at gate ' + gate);
         continue;
       }
       // swDir at $ab counts down from 32. A scored gate alone is not a launch.

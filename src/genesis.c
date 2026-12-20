@@ -166,7 +166,7 @@ int main(bool hard) {
         x = 304;
       int wave = heave[((view / 3) + (x >> 5)) & 15];
       y = 160 + wave - ((air * (56 - air)) >> 4) - air / 5;
-      if (!air && gate % 3 == 0 && age >= 54 && x + 36 >= ax && x <= ax + 36)
+      if (!air && age >= 54 && x + 36 >= ax && x <= ax + 36)
         y -= (age - 53) * 2;
       if (surge)
         surge--;
@@ -178,8 +178,9 @@ int main(bool hard) {
       else if (dy > 0) speed = speed > 3 ? speed - 3 : 0;
       else if (speed && !(tick & 1)) --speed;
       travel += surge && gas ? 64 : speed;
-      if (travel >= 64) {
-        travel -= 64;
+      int spacing = gate || lap ? 96 : 64;
+      if (travel >= spacing) {
+        travel -= spacing;
         ++age;
         x -= forces[section] * (lap == 1 ? -3 : 3);
         if (x < 18)
@@ -194,7 +195,7 @@ int main(bool hard) {
           dive = (x + 36 >= post && x <= post + 36) ? 0 : 4;
           if (!dive)
             hits++;
-          if (!dive && gate % 3 == 0)
+          if (!dive)
             air = 56;
           chain = dive ? 0 : chain + 1;
           gate++;
@@ -236,7 +237,7 @@ int main(bool hard) {
       *p = x + 112;
     }
     u16 band = ay < 139 ? 0 : ay < 167 ? 1 : 2;
-    const u16 poseId = done ? age >> 1 : (age >> 2) + (gate % 3 ? 15 : 0);
+    const u16 poseId = age >> 1;
     const u8 *data = actors + 60160UL + (32 * band + poseId) * 3072UL;
     if (!phase)
       visible = data[2720];

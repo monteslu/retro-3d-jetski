@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { shore } from '../src/coast.js';
 import circuit from '../src/atoll.json' with { type: 'json' };
+import { deck } from '../src/sprint.js';
+import { ring } from '../src/slalom.js';
 import { heading, track } from '../src/bay.js';
 
 // Check every resolution used by Sprint, including the north crossing.
@@ -28,10 +30,18 @@ for (const steps of [16, 24, 32, 48, 60]) {
     assert.equal(delta, [0, -16, 30, -10, 28, 32][i % 6]);
   }
 }
+// A valid approach pose needs a continuous deck between the posts.
+for (const [pixel, count] of [[deck, 60], [ring, 14]]) {
+  for (let pose = 0; pose < count; pose++) {
+    for (let x = 0; x < 5; x++) {
+      assert.ok(pixel(x, 0, pose), `Missing ${pixel.name} deck at pose ${pose}, x=${x}`);
+    }
+  }
+}
 const source = readFileSync(new URL('../src/snes.asm', import.meta.url), 'utf8');
 assert.match(source, /lda #\$01\s+sta \$2105/i);
 assert.equal(source.match(/\$2105\b/g)?.length, 1);
-console.log('Sprint geometry and SNES Mode 1 passed.');
+console.log('Sprint geometry, all ramp poses and SNES Mode 1 passed.');
 
 // The 1 MiB coast atlas sits between the wave frames and reciprocal table.
 const { data, points } = shore();
