@@ -63,6 +63,21 @@ export function makeProject() {
       });
     }
   }
+  // The near dock occupies CHR bank 3 in every MMC5 quadrant. Eight
+  // fine-scroll phases keep the rider and deck on separate PPU layers.
+  for (let page = 0; page < 4; page++)
+    for (let i = 0; i < 256; i++)
+      put((page * 64 + 3) * 256 + i, (x, y) => {
+        const v = ((i >> 3) & 3) * 8 + y - (i >> 5) - 11.5;
+        const u = Math.abs((i & 7) * 8 + x - 31.5);
+        const edge = 28 + v * 0.34;
+        if (Math.abs(v) > 11.5 || u > edge)
+          return Math.abs(v) < 13 && u < edge + 1.5 ? 3 : Math.cos(x * 0.7 + y * 2 + i) > 0.6 ? 1 : 0;
+        if (u > edge - 4) return Math.floor((v + 12) / 4) & 1 ? 0 : 3;
+        if (v > 8 || v < -9) return 3;
+        if (u > edge - 6) return 0;
+        return Math.abs(v + 5 - u * 0.37) < 2.1 || Math.abs(v - 2 - u * 0.37) < 1.7 ? 3 : 2;
+      });
   for (let n = 0; n < 16; n++) {
     const b = riderSprite(n, 24, 32);
     for (let j = 0; j < 12; j++)

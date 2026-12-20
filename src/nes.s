@@ -35,6 +35,13 @@ bodyBank=39
 bodyPage=40
 waterline=43
 bearingPtr=45
+dockLo=47
+dockHi=48
+lastLo=49
+lastHi=50
+dockFine=51
+dockColumn=52
+dockPtr=53
 palette:
 .byte $11,$21,$31,$30, $11,$21,$3c,$30, $11,$0b,$21,$2a, $11,$21,$16,$30
 .byte $11,$0f,$16,$30, $11,$0f,$28,$30, $11,$11,$31,$30, $11,$01,$11,$31
@@ -150,6 +157,7 @@ loop:
  pha
  jsr tick
  jsr follow
+ jsr approachDock
  pla
  cmp hits
  beq :+
@@ -298,6 +306,12 @@ score:
  sta $2003
  lda #2
  sta $4014
+ jsr updateDeck
+ lda #0
+ sta $2006
+ sta $2006
+ sta $2005
+ sta $2005
  ldx wave
  lda #0
  sta $5130
@@ -354,6 +368,7 @@ score:
  bne :-
  inc ptr+1
  .endrepeat
+ jsr deckAttributes
  inc clock
  lda clock
  and #1
@@ -399,6 +414,10 @@ follow:
 @flat:
  rts
 kicker:
+ lda dockHi
+ beq :+
+ rts
+:
  ; Keep the dock's eight sprites above the rider's three on each
  ; scanline, including at the low point of the bobbing animation.
  lda swY
@@ -626,6 +645,169 @@ impact:
  adc #7
  sta row
  .endrepeat
+ rts
+; When close, the dock must pass under the hull. Eight dock sprites
+; plus three rider sprites would exceed the NES scanline limit.
+approachDock:
+ lda #0
+ sta dockHi
+ lda result
+ bne @out
+ lda swDir
+ beq @approach
+ cmp #26
+ bcc @out
+ ; Keep the launch point fixed while the ski clears the lip.
+ eor #255
+ clc
+ adc #33
+ asl
+ asl
+ asl
+ clc
+ adc #168
+ jmp @project
+@approach:
+ lda kind
+ bne @out
+ lda swAge
+ cmp #208
+ bcc @out
+ lda post
+ sec
+ sbc #28
+ lsr
+ lsr
+ lsr
+ cmp #25
+ bcc :+
+ lda #24
+: sta dockColumn
+ ; The nose climbs the last fourteen pixels of the ramp.
+ lda swX
+ sec
+ sbc ringX
+ clc
+ adc #22
+ cmp #45
+ bcs @position
+ lda swAge
+ cmp #232
+ bcc @position
+ sec
+ sbc #232
+ lsr
+ sta temp
+ lda #142
+ sec
+ sbc temp
+ sta swY
+@position:
+ lda swAge
+ sec
+ sbc #88
+@project:
+ pha
+ and #7
+ asl
+ asl
+ asl
+ asl
+ asl
+ sta dockFine
+ pla
+ lsr
+ lsr
+ lsr
+ tax
+ and #7
+ asl
+ asl
+ asl
+ asl
+ asl
+ ora dockColumn
+ sta dockLo
+ txa
+ lsr
+ lsr
+ lsr
+ ora #$20
+ sta dockHi
+@out:
+ rts
+
+; Restore the normal water tile numbers, then stamp the dock in vblank.
+; Each tile row shares one nametable high byte.
+updateDeck:
+ lda lastHi
+ beq @paint
+ ldy #4
+@restore:
+ lda lastHi
+ sta $2006
+ ldx lastLo
+ stx $2006
+ .repeat 8
+ stx $2007
+ inx
+ .endrepeat
+ lda lastLo
+ clc
+ adc #32
+ sta lastLo
+ bcc :+
+ inc lastHi
+: dey
+ bne @restore
+@paint:
+ lda dockHi
+ sta lastHi
+ beq @done
+ lda dockLo
+ sta lastLo
+ ldx dockFine
+ ldy #4
+@write:
+ lda dockHi
+ sta $2006
+ lda dockLo
+ sta $2006
+ .repeat 8
+ stx $2007
+ inx
+ .endrepeat
+ lda dockLo
+ clc
+ adc #32
+ sta dockLo
+ bcc :+
+ inc dockHi
+: dey
+ bne @write
+@done:
+ rts
+
+; ExRAM writes are only available during rendering. The water map
+; transfer above replaces the old attributes every frame.
+deckAttributes:
+ lda lastHi
+ beq @done
+ clc
+ adc #$3c
+ sta dockPtr+1
+ lda lastLo
+ sta dockPtr
+ ldy #0
+ lda #$c3
+ .repeat 4,j
+ ldy #(32*j)
+ .repeat 8
+ sta (dockPtr),y
+ iny
+ .endrepeat
+ .endrepeat
+@done:
  rts
 pointerSide: .byte 0,6,242
 dirs:.byte 0,2,8,0

@@ -337,7 +337,9 @@ Colors
     .byte $80,$82,$9a,$82,$84,$82,0,0
     .byte $80,$82,$9a,$82,$84,$82,0,0
     rend
-    org $17000
+; Place the fixed bank at the end of a full 128 KiB cartridge.
+; Stella pads shorter 3F images after their reset vectors.
+    org $1f800
     rorg $1800
 Start
     sei
@@ -714,5 +716,5 @@ Meadow
 Ring
 RINGDATA
     rend
-    org $177fc
+    org $1fffc
     .word Start,Start

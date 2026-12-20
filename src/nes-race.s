@@ -189,9 +189,7 @@ yellow:
  bcc miss
  bcs clear
 jump:
- lda power
- cmp #4
- bcc clear
+ ; Crossing the deck launches even if the rider just let off the gas.
  lda #32
  sta swDir
 clear:
@@ -400,4 +398,4 @@ position:
 course: .byte 80,80,80,80,80,80,80,80,80,80,80,80,80
 ; 0 jumping dock, 1 leave yellow to port, 2 leave red to starboard.
 flags: .byte 0,2,1,0,1,2,2,0,1,2,0,2,0
-jumpArc: .byte 0,3,8,13,18,23,27,30,33,36,38,40,42,43,44,45,45,45,44,43,42,40,38,36,33,30,27,23,18,13,8,4,0
+jumpArc: .byte 0,7,14,20,26,32,37,42,46,50,54,57,59,61,63,64,64,64,63,62,60,58,55,52,49,46,42,38,34,29,24,19,14

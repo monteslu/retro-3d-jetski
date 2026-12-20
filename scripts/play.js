@@ -79,6 +79,7 @@ try {
     step(100, 'a', 'b', 'up'),
   ];
   const win = process.argv.includes('--win');
+  const checkpoints = [];
   // Normal pad input only. Turn into the apex and unwind before the next gate.
   const bends = [0, -16, 30, -10, 28, 32];
   const lane = (i) =>
@@ -133,6 +134,7 @@ try {
       if (coast) route.push(step(coast, 'a'));
       if (n) route.push(step(n, 'a', diff > 0 ? 'right' : 'left'));
       route.push(step(duration - n - coast, 'a'));
+      if (nes && win && [0, 3, 7, 10].includes(i % 12)) checkpoints.push(route.length);
     }
     if (win) route.push(step(90, 'a'));
   }
@@ -178,7 +180,32 @@ try {
   if (win) {
     if (!['gba', 'snes', 'nes', 'genesis'].includes(platform))
       throw Error('No winning replay recorded for this target');
-    for (let i = 0; i < route.length; i += 12) await seq(...route.slice(i, i + 12));
+    let cursor = 0;
+    for (const end of checkpoints) {
+      await seq(...route.slice(cursor, end));
+      cursor = end;
+      // swDir at $ab counts down from 32. A scored gate alone is not a launch.
+      const jump = await call('memory', {
+        op: 'read',
+        region: 'system_ram',
+        offset: 0xab,
+        length: 1,
+        inline: true,
+      });
+      if (!parseInt(jump.hex, 16)) throw Error('Missed NES launch at input step ' + end);
+    }
+    for (let i = cursor; i < route.length; i += 12) await seq(...route.slice(i, i + 12));
+    if (platform === 'nes') {
+      const race = await call('memory', {
+        op: 'read',
+        region: 'system_ram',
+        offset: 0xb4,
+        length: 1,
+        inline: true,
+      });
+      if (parseInt(race.hex, 16) !== 3) throw Error('NES replay did not finish lap three');
+      console.log('NES replay completed three laps with ' + checkpoints.length + ' launches');
+    }
     await shot('win');
   } else if (process.argv.includes('--finish')) {
     const race = ['mac', 'maccolor', 'amiga', 'gba'].includes(platform);

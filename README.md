@@ -90,6 +90,8 @@ Crater Atoll projects the [two banks](src/coast.js) as you steer. The GBA draws 
 
 Clear five of seven gates. Keep the stick straight through the splash to carry speed. The TIA draws each view from banked playfield data.
 
+**RetroDECK** — Copy [JetSki-atari2600.bin](downloads/JetSki-atari2600.bin?raw=1) into `roms/atari2600/` and use the default **Stella** core. Replace older copies and start fresh. The 128 KiB 3F image puts its reset vectors at the very end. Use romdevtools 0.174.1 or later to play this same file in romdev. Earlier releases have a 96 KiB loader limit.
+
 ### MSX1
 
 [Sprint controls](#sprint) · [Source](src/msx.c)
@@ -118,7 +120,7 @@ The four-shade version uses tile patterns to separate the rider from the whiteca
 
 [Sprint controls](#sprint) · [Source](src/nes-race.s)
 
-Steer early to lean into each turn. MMC5 selects 12 rows of shoreline separately from the animated water. Each CHR quadrant stores 18 views. The first four rows of water share the unused half of a shoreline bank.
+Ride onto the red chevrons. The dock switches from sprites to MMC5 background tiles as you approach, so the rider can climb it without exceeding eight sprites per scanline. Keep steering in the air and straighten before touchdown. MMC5 selects 12 rows of shoreline separately from the animated water. Each CHR quadrant stores 18 views. The first four rows of water share the unused half of a shoreline bank.
 
 ### Atari 7800
 
@@ -210,7 +212,7 @@ The [wave generator](src/gba-sky.js) projects 256 phases of rolling water from t
 
 ## Build with romdev
 
-Use Node 24 or later and a running romdev server. The scripts default to http://127.0.0.1:7331 and accept ROMDEV_URL for an existing server. On a fresh machine start the server once with `npx romdevtools@0.174.0`. Run these commands from this folder.
+Use Node 24 or later and a running romdev server. The scripts default to http://127.0.0.1:7331 and accept ROMDEV_URL for an existing server. On a fresh machine start the server once with `npx romdevtools@0.174.1`. Run these commands from this folder.
 
 ```sh
 node scripts/build.js gba
