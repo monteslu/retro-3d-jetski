@@ -2,7 +2,7 @@
 
 **Three laps, two courses, nineteen systems.** Bank through the S-bends of Breakwater Bay or race five rivals around Crater Atoll. Hit a ramp, straighten out in the air and catch the wake of the rider ahead.
 
-[Watch all 20 builds in 720p](https://github.com/monteslu/retro-3d-jetski/releases/download/v0.1.11/Reef-Rush-20-builds-720p.mp4) · [Download the games](https://github.com/monteslu/retro-3d-jetski/releases/latest/download/Reef-Rush-games.zip)
+[Watch all 20 builds in 720p](https://github.com/monteslu/retro-3d-jetski/releases/download/v0.1.12/Reef-Rush-20-builds-720p.mp4) · [Download the games](https://github.com/monteslu/retro-3d-jetski/releases/latest/download/Reef-Rush-games.zip)
 
 **Built with [romdev](https://romdev.org/)** · [GitHub](https://github.com/monteslu/romdev) · [Discord](https://discord.gg/y7fBeNWBrX)
 
@@ -12,11 +12,11 @@ We used romdev to build the games, drive the courses and capture the screenshots
 
 ## Nineteen systems
 
-Follow the race from Atari 2600 to Game Boy Advance. The two Macintosh II display modes bring the total to 20 builds. Select a system for its code and controls, an animation for more screenshots, or a still for the full-size image. Each GIF plays five seconds of gameplay at real speed, sampled at 30 fps. Slower systems hold each picture longer. The videos include game audio.
+Follow the race from Atari 2600 to Game Boy Advance. The two Macintosh II display modes bring the total to 20 builds. Select a system for its code and controls, an animation for more screenshots, or a still for the full-size image. Each GIF plays five seconds of gameplay at real speed, sampled at 30 fps. Slower systems hold each picture longer. The videos include game audio. The [Amiga](downloads/JetSki-amiga.mp4?raw=1) and both Macintosh runs show the approach, jump and landing between 0:20 and 0:33.5 in the showcase.
 
 | System | On the water | In the race |
 |:---|:---:|:---:|
-| **[Atari 2600](#atari-2600)**<br>[ROM](downloads/JetSki-atari2600.bin?raw=1) · [Video](downloads/JetSki-atari2600.mp4?raw=1) | [<img src="previews/atari2600.gif" width="320" alt="Sprint on Atari 2600">](screenshots/atari2600/) | [<img src="screenshots/atari2600/race2.png" width="320" alt="Atari 2600 gameplay">](screenshots/atari2600/race2.png) |
+| **[Atari 2600](#atari-2600)**<br>[ROM](downloads/JetSki-atari2600.bin?raw=1) · [Video](downloads/JetSki-atari2600.mp4?raw=1) | [<img src="previews/atari2600.gif" width="320" alt="Sprint on Atari 2600">](screenshots/atari2600/) | [<img src="screenshots/atari2600/race0.png" width="320" alt="Atari 2600 gameplay">](screenshots/atari2600/race0.png) |
 | **[MSX1](#msx1)**<br>[ROM](downloads/JetSki-msx.rom?raw=1) · [Video](downloads/JetSki-msx.mp4?raw=1) | [<img src="previews/msx.gif" width="320" alt="Sprint on MSX1">](screenshots/msx/) | [<img src="screenshots/msx/race4.png" width="320" alt="MSX1 gameplay">](screenshots/msx/race4.png) |
 | **[Atari 5200](#atari-5200)**<br>[ROM](downloads/JetSki-atari5200.a52?raw=1) · [Video](downloads/JetSki-atari5200.mp4?raw=1) | [<img src="previews/atari5200.gif" width="320" alt="Sprint on Atari 5200">](screenshots/atari5200/) | [<img src="screenshots/atari5200/race3.png" width="320" alt="Atari 5200 gameplay">](screenshots/atari5200/race3.png) |
 | **[Commodore 64](#commodore-64)**<br>[ROM](downloads/JetSki-c64.crt?raw=1) · [Video](downloads/JetSki-c64.mp4?raw=1) | [<img src="previews/c64.gif" width="320" alt="Sprint on Commodore 64">](screenshots/c64/) | [<img src="screenshots/c64/race2.png" width="320" alt="Commodore 64 gameplay">](screenshots/c64/race2.png) |
@@ -29,11 +29,11 @@ Follow the race from Atari 2600 to Game Boy Advance. The two Macintosh II displa
 | **[MSX2](#msx2)**<br>[ROM](downloads/JetSki-msx2.rom?raw=1) · [Video](downloads/JetSki-msx2.mp4?raw=1) | [<img src="previews/msx2.gif" width="320" alt="Sprint on MSX2">](screenshots/msx2/) | [<img src="screenshots/msx2/race4.png" width="320" alt="MSX2 gameplay">](screenshots/msx2/race4.png) |
 | **[Atari Lynx](#atari-lynx)**<br>[ROM](downloads/JetSki-lynx.lnx?raw=1) · [Video](downloads/JetSki-lynx.mp4?raw=1) | [<img src="previews/lynx.gif" width="320" alt="Sprint on Atari Lynx">](screenshots/lynx/) | [<img src="screenshots/lynx/race3.png" width="320" alt="Atari Lynx gameplay">](screenshots/lynx/race3.png) |
 | **[PC Engine](#pc-engine)**<br>[ROM](downloads/JetSki-pce.pce?raw=1) · [Video](downloads/JetSki-pce.mp4?raw=1) | [<img src="previews/pce.gif" width="320" alt="Sprint on PC Engine">](screenshots/pce/) | [<img src="screenshots/pce/race4.png" width="320" alt="PC Engine gameplay">](screenshots/pce/race4.png) |
-| **[Amiga 500](#amiga-500)**<br>[Disk](downloads/JetSki-amiga.adf?raw=1) · [Video](downloads/JetSki-amiga.mp4?raw=1) | [<img src="previews/amiga.gif" width="320" alt="Crater Atoll on Amiga 500">](screenshots/amiga/) | [<img src="screenshots/amiga/race4.png" width="320" alt="Amiga 500 gameplay">](screenshots/amiga/race4.png) |
+| **[Amiga 500](#amiga-500)**<br>[Disk](downloads/JetSki-amiga.adf?raw=1) · [Video](downloads/JetSki-amiga.mp4?raw=1) | [<img src="previews/amiga.gif" width="320" alt="Crater Atoll on Amiga 500">](screenshots/amiga/) | [<img src="screenshots/amiga/race3.png" width="320" alt="Amiga 500 gameplay">](screenshots/amiga/race3.png) |
 | **[Genesis](#genesis)**<br>[ROM](downloads/JetSki-genesis.bin?raw=1) · [Video](downloads/JetSki-genesis.mp4?raw=1) | [<img src="previews/genesis.gif" width="320" alt="Sprint on Genesis">](screenshots/genesis/) | [<img src="screenshots/genesis/race3.png" width="320" alt="Genesis gameplay">](screenshots/genesis/race3.png) |
 | **[Super NES](#super-nes)**<br>[ROM](downloads/JetSki-snes.sfc?raw=1) · [Video](downloads/JetSki-snes.mp4?raw=1) | [<img src="previews/snes.gif" width="320" alt="Sprint on Super NES">](screenshots/snes/) | [<img src="screenshots/snes/race3.png" width="320" alt="Super NES gameplay">](screenshots/snes/race3.png) |
 | **[Macintosh II Mono](#macintosh-ii-mono)**<br>[App](downloads/JetSki-mac.bin?raw=1) · [Video](downloads/JetSki-mac.mp4?raw=1) | [<img src="previews/mac.gif" width="320" alt="Crater Atoll on Macintosh II Mono">](screenshots/mac/) | [<img src="screenshots/mac/race4.png" width="320" alt="Macintosh II Mono gameplay">](screenshots/mac/race4.png) |
-| **[Macintosh II Color](#macintosh-ii-color)**<br>[App](downloads/JetSki-maccolor.bin?raw=1) · [Video](downloads/JetSki-maccolor.mp4?raw=1) | [<img src="previews/maccolor.gif" width="320" alt="Crater Atoll on Macintosh II Color">](screenshots/maccolor/) | [<img src="screenshots/maccolor/race4.png" width="320" alt="Macintosh II Color gameplay">](screenshots/maccolor/race4.png) |
+| **[Macintosh II Color](#macintosh-ii-color)**<br>[App](downloads/JetSki-maccolor.bin?raw=1) · [Video](downloads/JetSki-maccolor.mp4?raw=1) | [<img src="previews/maccolor.gif" width="320" alt="Crater Atoll on Macintosh II Color">](screenshots/maccolor/) | [<img src="screenshots/maccolor/race1.png" width="320" alt="Macintosh II Color gameplay">](screenshots/maccolor/race1.png) |
 | **[GameTank](#gametank)**<br>[ROM](downloads/JetSki-gametank.gtr?raw=1) · [Video](downloads/JetSki-gametank.mp4?raw=1) | [<img src="previews/gametank.gif" width="320" alt="Sprint on GameTank">](screenshots/gametank/) | [<img src="screenshots/gametank/race4.png" width="320" alt="GameTank gameplay">](screenshots/gametank/race4.png) |
 | **[Game Boy Advance](#game-boy-advance)**<br>[ROM](downloads/JetSki-gba.gba?raw=1) · [Video](downloads/JetSki-gba.mp4?raw=1) | [<img src="previews/gba.gif" width="320" alt="Crater Atoll on Game Boy Advance">](screenshots/gba/) | [<img src="screenshots/gba/race4.png" width="320" alt="Game Boy Advance gameplay">](screenshots/gba/race4.png) |
 
@@ -92,7 +92,7 @@ Crater Atoll projects the [two banks](src/coast.js) as you steer. The GBA draws 
 
 [Sprint controls](#sprint) · [Source](src/atari2600.asm)
 
-Clear five of seven gates each lap. The green check counts passes and the red X counts misses. Both reset each lap. The gold bar shows speed. Hold Fire or Up to accelerate, release to coast, and pull Down to brake. Ease off the stick before the apex to let the ski drift into line. Straighten up at full throttle through the splash for extra speed. The TIA draws each view from banked playfield data.
+Line up with the gold ramps and clear five of seven gates each lap. The green check counts passes and the red X counts misses. Both reset each lap. The gold bar shows speed. Hold Fire or Up to accelerate, release to coast, and pull Down to brake. Ease off the stick before the apex to let the ski drift into line. Straighten up at full throttle through the splash for extra speed. The TIA draws each view from banked playfield data.
 
 **RetroDECK** — Copy [JetSki-atari2600.bin](downloads/JetSki-atari2600.bin?raw=1) into `roms/atari2600/` and use the default **Stella** core. Replace older copies and start fresh. The 128 KiB 3F image puts its reset vectors at the very end. Use romdevtools 0.174.1 or later to play this same file in romdev. Earlier releases have a 96 KiB loader limit.
 
@@ -172,7 +172,7 @@ The HuCard supplies the horizon and water from different banks. Look for the pin
 
 [Crater Atoll controls](#crater-atoll) · [Source](src/amiga.c)
 
-Boot the ADF and use a joystick. The renderer selects one of 24 distant views and projects the nearby cliffs into the four bitplanes. The renderer draws precomputed sprite rows and resolves the closest cliff before painting each column. The capture script crops the PAL border and presents the 320×200 playfield at 4:3. The Amiga recording averages about six new frames per second.
+Boot the ADF and use a joystick. The renderer selects one of 24 distant views and projects the nearby cliffs into the four bitplanes. It transfers each 32×2 tile in eight 32-bit writes and resolves the closest cliff before painting each column. The capture script crops the PAL border and presents the 320×200 playfield at 4:3. The Amiga recording averages about 7.5 distinct frames per second, up from about 5.7 in the previous recording.
 
 ### Genesis
 
@@ -245,7 +245,7 @@ The build command accepts any identifier in [systems.json](systems.json). The pl
 
 Run `node scripts/previews.js` with FFmpeg and ffprobe installed to regenerate and verify the GIFs from the romdev recordings.
 
-Run `python3 scripts/showcase.py` to assemble the 99-second reel from the recordings in `downloads/`. The script uses FFmpeg with librsvg and the Lato font family. It keeps the original game speed and crossfades the game soundtracks. The Mac preview player only supports a fixed chime, so the Amiga tune continues across both Macintosh clips in the showcase. The standalone recordings retain their own audio.
+Run `python3 scripts/showcase.py` to assemble the 102-second reel from the recordings in `downloads/`. The script uses FFmpeg with librsvg and the Lato font family. It keeps the original game speed and crossfades the game soundtracks. The Mac preview player only supports a fixed chime, so the Amiga tune continues across both Macintosh clips in the showcase. The standalone recordings retain their own audio.
 
 ## Replaying the races
 

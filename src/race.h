@@ -444,8 +444,12 @@ static FAST_DRAW void paintRace(Race *r, int t) {
       }
     }
 #else
+#ifdef PLANAR
+  span(cx - 12, water, 25, 2);
+#else
   for (int i = -12; i <= 12; i++)
     px(cx + i, water, 2);
+#endif
 #endif
   if (r->v && lift < 9) {
     // The wake bends away from the turn. A boost lengthens its bright core.
@@ -488,6 +492,9 @@ static FAST_DRAW void paintRace(Race *r, int t) {
   actor(jet, 23, 29, cx, water - lift, 37, r->lean, 14, 0);
 #endif
   // A miniature of the Cartwheel spline. The gold pip is the rider.
+#ifdef PLANAR
+  outline();
+#else
   for (int n = 0; n < 256; n += MAP_STEP) {
     int mx = 197 + ((pathXY[n][0] + 2320) >> 8),
         my = 130 + ((pathXY[n][1] + 3560) >> 8);
@@ -496,13 +503,18 @@ static FAST_DRAW void paintRace(Race *r, int t) {
 #endif
     px(mx, my, 8);
   }
+#endif
   for (int n = 0; n <= 5; n++) {
     int id = n == 5 ? r->progress & 255 : (rival(r, n) >> 6) & 255;
     int mx = 197 + ((pathXY[id][0] + 2320) >> 8),
         my = 130 + ((pathXY[id][1] + 3560) >> 8);
     for (int j = 0; j < 3; j++)
+#ifdef PLANAR
+      span(mx - 1, my + j - 1, 3, n == 5 ? 13 : 14);
+#else
       for (int i = 0; i < 3; i++)
         px(mx + i - 1, my + j - 1, n == 5 ? 13 : 14);
+#endif
   }
   char hud[] = "LAP 1/3     6/6     000";
   hud[4] += limit(r->progress >> 8, 0, 2);
@@ -512,11 +524,18 @@ static FAST_DRAW void paintRace(Race *r, int t) {
   hud[21] += speed / 10 % 10;
   hud[22] += speed % 10;
   caption(5, 4, hud, 2, 9);
+#ifdef PLANAR
+  caption(196, 4, "KM/H", 2, 9);
+  for (int j = 0; j < 5; j++)
+    for (int y = 0; y < POWER_HEIGHT; y++)
+      span(6 + j * 10 - y / 2, 18 + y, 8, j < r->chain ? 13 : 1);
+#else
   caption(190, 9, "KM/H", 1, 9);
   for (int j = 0; j < 5; j++)
     for (int y = 0; y < POWER_HEIGHT; y++)
       for (int x = 0; x < 8; x++)
         px(6 + j * 10 + x - y / 2, 18 + y, j < r->chain ? 13 : 1);
+#endif
   if (!r->time || r->finished) {
     caption(51, 54,
             !r->time        ? "REEF RUSH"
@@ -530,11 +549,18 @@ static FAST_DRAW void paintRace(Race *r, int t) {
         lat = along(dx, dz, h + 64) - g[3] * 95;
     int x =
         limit(120 + lat * 100L / limit(along(dx, dz, h), 120, 3000), 13, 227);
+#ifdef PLANAR
+    for (int j = 0; j < 7; j++) {
+      span(x - 7 + j, 25 + j, 15 - 2 * j, 0);
+      span(x - 7 + j, 24 + j, 15 - 2 * j, g[3] == 1 ? 14 : 13);
+    }
+#else
     for (int j = 0; j < 7; j++)
       for (int i = -7 + j; i <= 7 - j; i++) {
         px(x + i, 25 + j, 0);
         px(x + i, 24 + j, g[3] == 1 ? 14 : 13);
       }
+#endif
     if (r->notice)
       caption(6, 143,
               r->notice < 0   ? "MISS"

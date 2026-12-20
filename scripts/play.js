@@ -124,16 +124,18 @@ try {
     op: 'read', region: 'system_ram', offset: 0, length: 0x50, inline: true,
   })).hex, 'hex');
   if (platform === 'atari2600') {
-    // The sample deliberately misses one gate and coasts into the next.
+    // The screenshot test deliberately misses one gate and coasts
+    // into the next. Record the clean racing line for the showcase.
+    const practice = !win && !process.argv.includes('--video');
     // The win replay takes every ramp, including the mirrored second lap.
     route = [];
     let x = 80;
     for (let lap = 0; lap < (win ? 3 : 1); lap++) {
       for (const mark of [80, 41, 93, 126, 75, 36, 103]) {
-        const goal = !win && mark === 93 ? 118 : lap === 1 ? 160 - mark : mark;
+        const goal = practice && mark === 93 ? 118 : lap === 1 ? 160 - mark : mark;
         const n = Math.abs(goal - x);
         if (n) route.push(step(n, 'b', goal > x ? 'right' : 'left'));
-        if (!win && mark === 126) route.push(step(28), step(132, 'b'));
+        if (practice && mark === 126) route.push(step(28), step(132, 'b'));
         else route.push(step((route.length ? 151 : 104) - n, 'b'));
         x = goal;
       }
@@ -182,19 +184,20 @@ try {
     if (win) route.push(step(90, 'a'));
   }
   const sample = !win && !process.argv.includes('--finish');
-  if (sample && ['mac', 'maccolor', 'amiga'].includes(platform)) {
-    // Let the pack clear the line and film the first headland.
-    const amiga = platform === 'amiga';
-    await seq(step(amiga ? 1060 : 470, 'up', 'a'));
+  if (sample && platform.startsWith('mac')) {
+    // Approach the left ramp after the pack clears. The two display
+    // modes reach the same turn at different controller frames.
+    const mono = platform === 'mac';
+    await seq(step(mono ? 470 : 400, 'up', 'a'));
     route = [
-      step(120, 'a', 'up'),
-      step(amiga ? 68 : 26, 'a', 'up', 'left'),
-      step(154, 'a', 'up'),
-      step(amiga ? 55 : 24, 'a', 'up', 'right'),
-      step(160, 'a', 'up'),
-      step(190, 'a', 'up'),
-      step(210, 'a', 'up'),
+      step(mono ? 130 : 135, 'up', 'a'),
+      step(mono ? 72 : 80, 'up', 'a', 'left'),
+      ...Array.from({ length: 8 }, () => step(90, 'up', 'a')),
     ];
+  }
+  if (sample && platform === 'amiga') {
+    await seq(step(845, 'up', 'a'));
+    route = Array.from({ length: 20 }, () => step(50, 'a', 'up'));
   }
   if ((win || sample) && platform === 'gba') {
     // Each character holds A and the indicated direction for 16 frames.

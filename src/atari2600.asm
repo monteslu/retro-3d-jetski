@@ -496,7 +496,7 @@ Right
     lda tick
     and #16
     beq Spark
-    lda #$0e
+    lda #$2c
     bne Shine
 Spark
     lda #$1e

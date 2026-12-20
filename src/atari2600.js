@@ -37,24 +37,32 @@ export function makeProject() {
   }
   // Last trophy starts at 608. The kernel reads through offset 668.
   const rings = Buffer.alloc(672);
+  // Player 1 is stretched to four clocks per bit. Rows are read
+  // bottom-up. Grow the foot of the ramp and cut a chevron into it.
+  const decks = [
+    [0x3c, 0x18],
+    [0x7e, 0x7e, 0x3c, 0x18],
+    [0xff, 0xff, 0x7e, 0x66, 0x3c, 0x18],
+    [0xff, 0xff, 0xdb, 0x66, 0x7e, 0x7e, 0x3c, 0x3c],
+    [0xff, 0xff, 0xff, 0xbd, 0x99, 0x66, 0x66, 0x7e, 0x3c, 0x3c],
+  ];
   for (let n = 0; n < 13; n++) {
+    const base = 256 * ((n / 5) | 0) + 48 * (n % 5) + 42;
+    if (n < 11) {
+      const deck = decks[Math.floor(n * decks.length / 11)];
+      rings.set(deck, base - deck.length / 2);
+      continue;
+    }
     for (let y = -5; y <= 5; y++)
       for (let x = 0; x < 8; x++) {
         if (
           n === 11
             ? Math.abs(Math.abs(x - 3.5) - Math.abs(y)) < 0.6
-            : n === 12
-              ? (y > 0 && y < 4 && x >= 1 && x <= 6) ||
-                (x === 3 && y >= -2) ||
-                (y === -3 && x >= 2 && x < 6)
-              : ((x === 0 || x === 7) && Math.abs(y) <= 1 + n * 0.34) ||
-                (n >= 3 &&
-                  Math.abs(x - 3.5) <= 2.5 &&
-                  (y === -1 ||
-                    (n >= 5 && y === 0) ||
-                    (n >= 7 && y === 1 + Math.floor((2.5 - Math.abs(x - 3.5)) * 0.8))))
+            : (y > 0 && y < 4 && x >= 1 && x <= 6) ||
+              (x === 3 && y >= -2) ||
+              (y === -3 && x >= 2 && x < 6)
         )
-          rings[256 * ((n / 5) | 0) + 48 * (n % 5) + 42 + y] |= 128 >> x;
+          rings[base + y] |= 128 >> x;
       }
   }
   const data = [];

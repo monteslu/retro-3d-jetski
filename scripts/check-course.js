@@ -96,3 +96,15 @@ for (const phase of [0, 19, 56, 100, 135, 196, 230, 255]) {
   assert.ok(frame.filter((index) => index >= 225).length < frame.length / 20);
 }
 console.log('GBA wave coverage, highlight bounds and phase wrap passed.');
+
+// MARIA applies one palette per 20x8 object. The first six rows must
+// share the sky palette even as palms and the lighthouse cross a seam.
+import { makeProject as build7800 } from '../src/atari7800.js';
+const views7800 = build7800().files['views.bin'];
+for (let bank = 0; bank < 30; bank++) {
+  const start = bank * 16384 + 0x2b00;
+  const sky = views7800.subarray(start, start + 6 * 8);
+  assert.equal(sky.length, 48);
+  assert.ok(sky.every(value => (value >> 5) === 3), '7800 sky palette changed in bank ' + bank);
+}
+console.log('Atari 7800 horizon palettes passed across all 30 banks.');

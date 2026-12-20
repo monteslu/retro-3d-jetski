@@ -65,6 +65,26 @@ static inline void dot(int x, int y, int c) {
 }
 #define OX 40
 #define OY 11
+// HUD and shadow spans touch at most three adjacent plane bytes.
+// One mask per byte replaces a four-plane read/modify/write per pixel.
+static inline void span(int x, int y, int width, int c) {
+  int pos = x & 7;
+  B *dst = page + (y + OY) * 160 + ((x + OX) >> 3);
+  while (width > 0) {
+    int end = pos + width;
+    B mask = (255 >> pos) & (end < 8 ? (255 << (8 - end)) : 255);
+    for (int plane = 0; plane < 4; plane++) {
+      B *d = dst + plane * 40;
+      *d = (c & (1 << plane)) ? *d | mask : *d & ~mask;
+    }
+    dst++;
+    width = end - 8;
+    pos = 0;
+  }
+}
+static void outline(void) {
+  // OUTLINE
+}
 // GAME
 int main(void) {
   init();

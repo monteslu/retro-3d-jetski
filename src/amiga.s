@@ -5,25 +5,27 @@ expand:
  movea.l 24(%sp),%a0
  movea.l 28(%sp),%a2
  lea atlas,%a1
- moveq #13,%d2
+ moveq #27,%d2
  tst.w 32(%sp)
  beq 1f
  lea 560(%a0),%a0
  lea 8960(%a2),%a2
- moveq #35,%d2
+ moveq #71,%d2
 1:
- moveq #19,%d3
-2:
+ | Render all ten tiles in one pass. Fixed displacements remove
+ | the per-tile destination increments and inner loop.
+ .set col,0
+ .rept 10
  move.w (%a0)+,%d0
  lea (%a1,%d0.w),%a3
- .set off,0
- .rept 16
- move.w (%a3)+,off(%a2)
+ .set off,col
+ .rept 8
+ move.l (%a3)+,off(%a2)
  .set off,off+40
  .endr
- addq.l #2,%a2
- dbra %d3,2b
- lea 600(%a2),%a2
+ .set col,col+4
+ .endr
+ lea 320(%a2),%a2
  dbra %d2,1b
  movem.l (%sp)+,%d2-%d4/%a2-%a3
  rts
@@ -87,6 +89,9 @@ stretch:
  move.w %d2,%d1
 2:
  move.b (%a2)+,%d0
+ beq 3f
+ cmpi.b #-1,%d0
+ beq 4f
  and.b %d0,(%a1)
  and.b %d0,40(%a1)
  and.b %d0,80(%a1)
@@ -99,6 +104,16 @@ stretch:
  or.b %d0,80(%a1)
  move.b (%a2)+,%d0
  or.b %d0,120(%a1)
+ bra 5f
+3:
+ move.b (%a2)+,(%a1)
+ move.b (%a2)+,40(%a1)
+ move.b (%a2)+,80(%a1)
+ move.b (%a2)+,120(%a1)
+ bra 5f
+4:
+ addq.l #4,%a2
+5:
  addq.l #1,%a1
  dbra %d1,2b
  adda.w %d4,%a1

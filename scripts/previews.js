@@ -21,7 +21,7 @@ for (const id of Object.keys(systems)) {
       gametank: 128,
     }[id] ?? 256;
   const start =
-    { nes: 0.5, gb: 1.1, gbc: 1.6, amiga: 3, lynx: 3, gba: 8.2, mac: 2, maccolor: 2 }[id] ?? 1.5;
+    { nes: 0.5, gb: 1.1, gbc: 1.6, amiga: 1.5, atari7800: 2.2, lynx: 3, gba: 8.2, mac: 6.65, maccolor: 1.6 }[id] ?? 1.5;
   const graph =
     'fps=30:start_time=0,trim=end_frame=150,scale=' +
     width +

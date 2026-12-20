@@ -10,9 +10,9 @@ shots = [
     ('gba', 'Game Boy|Advance', 'ARM7TDMI · Mode 4', 3.40, 9.25),
     ('snes', 'Super|Nintendo', 'S-PPU · Mode 1', 0.74, 5.5),
     ('genesis', 'Sega|Genesis', '68000 · VDP', 5.03, 5.25),
-    ('amiga', 'Amiga 500', '68000 · Bitplanes', 0.85, 4),
-    ('maccolor', 'Macintosh|II Color', '8-bit QuickDraw', 6.32, 3.75),
-    ('mac', 'Macintosh|II Mono', '1-bit display', 7.75, 3.25),
+    ('amiga', 'Amiga 500', '68000 · Bitplanes', 1.86, 4),
+    ('maccolor', 'Macintosh|II Color', '8-bit QuickDraw', 2.06, 4.25),
+    ('mac', 'Macintosh|II Mono', '1-bit display', 6.6, 5.25),
     ('pce', 'PC Engine', 'HuCard · HuC6270', 0.38, 4.5),
     ('lynx', 'Atari Lynx', 'Suzy · Mikey', 2.06, 4.5),
     ('msx2', 'MSX2', 'V9938 · ASCII16', 3.63, 4.25),
@@ -20,13 +20,13 @@ shots = [
     ('gbc', 'Game Boy|Color', 'CGB · Banked ROM', 0.40, 4.5),
     ('gg', 'Game Gear', 'Z80 · Color LCD', 2.12, 4.5),
     ('sms', 'Master|System', 'Z80 · Mode 4', 0.62, 4.75),
-    ('atari7800', 'Atari 7800', 'MARIA · SOUPER', 1.68, 4.25),
+    ('atari7800', 'Atari 7800', 'MARIA · SOUPER', 2.63, 4.25),
     ('nes', 'NES', 'PPU · MMC5', 0.52, 5.25),
     ('gb', 'Game Boy', 'DMG · Dot matrix', 0.70, 4.75),
     ('c64', 'Commodore|64', 'VIC-II · EasyFlash', 2.11, 4.5),
     ('atari5200', 'Atari 5200', 'ANTIC · GTIA', 0.48, 4.5),
     ('msx', 'MSX', 'TMS9918 · ASCII16', 2.45, 4.25),
-    ('atari2600', 'Atari 2600', 'TIA · 3F', 1.00, 9.25),
+    ('atari2600', 'Atari 2600', 'TIA · 3F', 0.62, 9.5),
 ]
 crops = {'c64': '960:600:96:105:exact=1', 'msx': '768:576:24:72',
          'msx2': '768:576:24:72', 'atari2600': '480:582:0:0'}
@@ -71,8 +71,10 @@ for i, (code, name, hardware, start, length) in enumerate(shots, 1):
     print(code, flush=True)
     svg = out / (code + '.svg')
     svg.write_text(panel(i, name, hardware))
+    # Avoid uneven pixel weights in the 1-bit Mac dither at 1.5x.
+    scaler = 'bilinear' if code == 'mac' else 'neighbor'
     vf = (f'crop={crops[code]},' if code in crops else '') + (
-        f"fps=60:start_time=0,scale={sizes.get(code, '960:720')}:flags=neighbor,"
+        f"fps=60:start_time=0,scale={sizes.get(code, '960:720')}:flags={scaler},"
         "setsar=1,pad=960:720:(ow-iw)/2:(oh-ih)/2:0x050e19,"
         "pad=1280:720:320:0[v];[v][1:v]overlay=0:0:format=yuv420")
     if i == len(shots):

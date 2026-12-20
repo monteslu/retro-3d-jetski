@@ -13,13 +13,15 @@ export function makeProject() {
         let land = 0;
         for (let y = 0; y < 8; y++)
           for (let x = 0; x < 20; x++) if (pix[(8 * i + y) * 160 + j * 20 + x] >= 10) land++;
-        const pal = land >= 12 ? (i < 5 ? 3 : 4) : i < 6 ? 2 : i < 17 ? 0 : 1;
+        // Keep one sky palette across the entire horizon. Switching a
+        // 20x8 cell to the land palette made clouds flash green on turns.
+        const pal = i < 6 ? 3 : land >= 12 ? 4 : i < 17 ? 0 : 1;
         b[0xb00 + 8192 + i * 8 + j] = (pal << 5) + 27;
         const lut = [
           [0, 0, 0, 1, 1, 2, 2, 3, 3, 3],
           [0, 0, 0, 0, 1, 1, 2, 2, 3, 3],
           [0, 0, 0, 1, 1, 1, 2, 2, 3, 3],
-          [0, 0, 0, 0, 0, 2, 2, 2, 3, 3, 0, 1, 1, 3, 3, 0],
+          [0, 0, 0, 2, 2, 2, 2, 2, 3, 3, 0, 1, 1, 3, 3, 0],
           [0, 0, 0, 1, 1, 1, 3, 3, 3, 3, 0, 2, 2, 3, 3, 0],
         ][pal];
         for (let y = 0; y < 8; y++)

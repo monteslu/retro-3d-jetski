@@ -1,3 +1,4 @@
+import course from './atoll.json' with { type: 'json' };
 import { inlet } from './inlet.js';
 import { rider, buoy, ramp } from './art.js';
 import { horizonView } from './bay.js';
@@ -53,8 +54,9 @@ export function makeProject() {
   for (let i = 0; i < 24; i++) {
     const f = horizonView(sea(320, 200, i / 24), 320, 200, i / 24);
     for (let t = 0; t < 1000; t++) {
-      const loc = 16 * (t % 20) + 1280 * ((t / 20) | 0);
-      const tile = Uint8Array.from({ length: 64 }, (_, k) => f[loc + (k >> 4) * 320 + (k & 15)]);
+      // A 32x2 tile transfers one full longword per plane per line.
+      const loc = 32 * (t % 10) + 640 * ((t / 10) | 0);
+      const tile = Uint8Array.from({ length: 64 }, (_, k) => f[loc + (k >> 5) * 320 + (k & 31)]);
       if (t < 320) {
         sky.push(tile);
       } else tiles.push(tile);
@@ -74,12 +76,22 @@ export function makeProject() {
   pats.forEach((p, i) =>
     p.forEach((c, n) => {
       for (let j = 0; j < 4; j++)
-        atlas[32 * i + (n >> 4) * 8 + j * 2 + ((n >> 3) & 1)] |= ((c >> j) & 1) << (7 - (n & 7));
+        atlas[32 * i + (n >> 5) * 16 + j * 4 + ((n >> 3) & 3)] |= ((c >> j) & 1) << (7 - (n & 7));
     }),
   );
   const pal = palette.map((c) => ((c >> 12) & 3840) | ((c >> 8) & 240) | ((c >> 4) & 15));
   const { buf, defs } = inlet('amiga');
+  // Store only occupied bytes of the course outline. The moving pips
+  // still follow the same projected track coordinates as the other builds.
+  const outline = new Map();
+  for (const [x, z] of course.track) {
+    const u = 40 + 197 + ((x + 2320) >> 8), v = 11 + 130 + ((z + 3560) >> 8);
+    const at = 160 * v + (u >> 3);
+    outline.set(at, (outline.get(at) || 0) | (128 >> (u & 7)));
+  }
   const code = source('amiga.c')
+    .replace('// OUTLINE', [...outline].map(([at, mask]) =>
+      `page[${at}] &= ${255 ^ mask}; page[${at+40}] &= ${255 ^ mask}; page[${at+80}] &= ${255 ^ mask}; page[${at+120}] |= ${mask};`).join('\n'))
     .replace('// PALETTE', 'static const unsigned short palette[]={' + pal + '};')
     .replace('// GAME', source('m68k.h') + 'static const U rowOffsets[]={' + addresses + '};\n' + defs + engine() + source('inlet.h'));
   return {
