@@ -76,7 +76,7 @@ export function wake(poses, tile) {
         for (let j = 0; j < 4; j++) {
           const dx = j & 1 ? -8 * (x + 1) : 8 * x,
             dy = j & 2 ? -8 * (y + 1) : y * 8;
-          data.push(64 + dx, dy & 255, id, 0x39 | (j << 6));
+          data.push(64 + dx, dy & 255, id, 0x29 | (j << 6));
         }
         id++;
       }

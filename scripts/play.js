@@ -114,6 +114,9 @@ try {
   const skiState = async () => Buffer.from((await call('memory', {
     op: 'read', region: 'system_ram', offset: 0, length: 18, inline: true,
   })).hex, 'hex');
+  const snesState = async () => Buffer.from((await call('memory', {
+    op: 'read', region: 'system_ram', offset: 0, length: 0x50, inline: true,
+  })).hex, 'hex');
   if (platform === 'atari2600') {
     // The sample deliberately misses one gate and coasts into the next.
     // The win replay takes every ramp, including the mirrored second lap.
@@ -153,7 +156,7 @@ try {
       snes = platform === 'snes';
     route = [];
     for (let i = 0; i < (win ? 36 : nes ? 12 : 6); i++) {
-      const duration = nes ? (i === 0 ? 54 : i < 4 ? 52 : 43) : i < 4 ? 120 : 96;
+      const duration = nes ? (i === 0 ? 54 : i < 4 ? 52 : 43) : snes && !i ? 136 : i < 4 ? 120 : 96;
       const diff =
         bends[i % 6] * (i >= 12 && i < 24 ? -1 : 1) + (nes ? 0 : snes ? shift(i) * 0.6875 : shift(i));
       const distance = Math.round(Math.abs(diff) * (nes ? 1 : snes ? 2 : 3));
@@ -234,12 +237,45 @@ try {
       if (parseInt(race.hex, 16) !== 3) throw Error('NES replay did not finish lap three');
       console.log('NES replay completed three laps with ' + checkpoints.length + ' launches');
     }
+    if (platform === 'snes') {
+      const state = await snesState();
+      assert.deepEqual([state[0x45], state[0x46], state[0x47]], [3, 36, 0]);
+    }
     if (platform === 'atari2600') {
       const state = await skiState();
       assert.deepEqual([state[4], state[1], state[5], state[2]], [3, 7, 7, 1]);
       console.log('Atari 2600 acceleration, coast, stop, braking and three laps passed');
     }
     await shot('win');
+    if (platform === 'snes') {
+      // Release to rearm, then check throttle and braking at the start.
+      await seq(step(12), step(17, 'a'));
+      const partial = await snesState();
+      assert.ok(partial[0x47] > 0 && partial[0x47] < 32);
+      await seq(step(20, 'a'));
+      const full = await snesState();
+      assert.equal(full[0x47], 32);
+      await seq(step(24));
+      const glide = await snesState();
+      assert.equal(glide[0x47], 20);
+      assert.ok(glide[6] > full[6]);
+      await seq(step(40));
+      const rest = await snesState();
+      assert.equal(rest[0x47], 0);
+      await seq(step(25));
+      assert.equal((await snesState())[6], rest[6]);
+      await seq(step(32, 'a'), step(11, 'down'));
+      assert.equal((await snesState())[0x47], 0);
+      await seq(step(5, 'start'), step(130, 'a'));
+      const climb = await snesState();
+      assert.ok(climb[1] < 149 && !climb[0x43]);
+      await seq(step(10, 'a'));
+      assert.ok((await snesState())[0x43] > 0);
+      await seq(step(55, 'a', 'down'));
+      const spray = await snesState();
+      assert.ok(!spray[0x43] && spray[0x44] > 0);
+      console.log('SNES passed 36 gates, acceleration, coasting, brake, climb, jump and landing boost');
+    }
   } else if (process.argv.includes('--finish')) {
     const race = ['mac', 'maccolor', 'amiga', 'gba'].includes(platform);
     for (let n = 0; n < (race ? (platform === 'gba' ? 19 : 36) : 6); n++) {
@@ -252,11 +288,19 @@ try {
       const state = await skiState();
       assert.ok(state[2] && state[1] === 7 && state[5] < 5);
     }
+    if (platform === 'snes') {
+      const state = await snesState();
+      assert.ok(state[0x42] && state[0x41] < 9);
+    }
     await shot(process.argv.includes('--turbo') ? 'turbo' : 'finish');
     await seq(step(race ? 150 : 32), step(race ? 200 : 42, 'a', 'up'));
     if (platform === 'atari2600') {
       const state = await skiState();
       assert.deepEqual([state[1], state[2], state[4], state[5], state[8]], [0, 0, 0, 0, 32]);
+    }
+    if (platform === 'snes') {
+      const state = await snesState();
+      assert.deepEqual([state[0x40], state[0x42], state[0x47]], [0, 0, 32]);
     }
     await shot('retry');
   } else if (process.argv.includes('--video')) {

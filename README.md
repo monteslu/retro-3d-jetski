@@ -180,6 +180,8 @@ Follow the orange floats into the apex. The game uses precomputed spray paths to
 
 [Sprint controls](#sprint) · [Source](src/snes.asm)
 
+Hold A or Up to build speed. Release to coast, or press Down without throttle to brake. The ski carries a little sideways momentum, so ease off the stick early. Line up with the white chevron to climb the ramp and launch.
+
 Mode 1 combines shared tiles and 128 shoreline maps. The floats mark the racing line around the next bend.
 
 ### Macintosh II Mono
@@ -235,4 +237,4 @@ Run `node scripts/previews.js` with FFmpeg and ffprobe installed to regenerate a
 
 `node scripts/check-landing.js` compares controller replays on twelve Sprint builds. It checks that both runs show the same takeoff and that holding Down through the spray changes the exit frame.
 
-The four `--win` routes use only timed controller inputs. The GBA replay steers for the buoy line and pulses turbo. Compare [first place](screenshots/gba/win.png) with [throttle and turbo alone](screenshots/gba/turbo.png). The other winning runs qualify on all three laps on [NES](screenshots/nes/win.png), [SNES](screenshots/snes/win.png) and [Genesis](screenshots/genesis/win.png). These are emulator runs. Input timing may differ on other setups.
+The five `--win` routes use only timed controller inputs. The GBA replay steers for the buoy line and pulses turbo. Compare [first place](screenshots/gba/win.png) with [throttle and turbo alone](screenshots/gba/turbo.png). The other winning runs qualify on all three laps on [Atari 2600](screenshots/atari2600/win.png), [NES](screenshots/nes/win.png), [SNES](screenshots/snes/win.png) and [Genesis](screenshots/genesis/win.png). These are emulator runs. Input timing may differ on other setups.

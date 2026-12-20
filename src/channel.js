@@ -73,9 +73,13 @@ export function panorama(count, cap, cols, snes = false) {
   const dict = quantize(tiles, cap);
   const map = Buffer.alloc(count * (snes ? 1024 : 1536));
   tiles.forEach((tile, i) => {
-    if (snes)
-      map.writeUInt16LE(0x2000 | tile.id, Math.floor(i / (cols * rows)) * 1024 + (i % (cols * rows)) * 2);
-    else map.writeUInt16BE(960 + tile.id, Math.floor(i / cols) * 128 + (i % cols) * 2);
+    if (snes) {
+      // The bottom four panorama rows contain water. Keep them behind
+      // high-priority BG2 so the distant gate clears the horizon.
+      const cell = i % (cols * rows);
+      map.writeUInt16LE((cell < 8 * cols ? 0x2000 : 0) | tile.id,
+        Math.floor(i / (cols * rows)) * 1024 + cell * 2);
+    } else map.writeUInt16BE(960 + tile.id, Math.floor(i / cols) * 128 + (i % cols) * 2);
   });
   return { dict, map };
 }

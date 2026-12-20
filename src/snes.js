@@ -19,6 +19,33 @@ const block = (pixels, j) =>
     (_, i) => pixels[(j >> 5) * 2048 + (j % 32) * 8 + (i >> 3) * 256 + (i % 8)],
   );
 const color = (v) => ((v >> 19) & 31) | ((v >> 6) & 992) | ((v << 7) & 31744);
+// Only mirror horizontally. The far lip sits above the foreshortened
+// deck and the flotation collars cast a shadow below the waterline.
+function deck(x, y, n) {
+  if (n >= 60) return marker(x, y < 0 ? -1 - y : y, n >> 1);
+  const scale = 0.24 + 0.76 * (n / 59) ** 1.35;
+  const u = (x + 0.5) / scale, v = (y + 0.5) / scale;
+  const width = 34 + (v + 17) * 0.32;
+  if (v >= -17 && v <= 10 && u <= width) {
+    if (v < -15.5 || u > width - 1.4 || v > 8) return 1;
+    if (v < -13 || u > width - 4) return 9;
+    if (u > width - 7 || v > 5) return 13;
+    if (u > width - 9) return 15;
+    const chevron = v - u * 0.46;
+    if (u < 23 && chevron > -12 && chevron < -6) return 9;
+    if (u < 23 && chevron > -6 && chevron < -3) return 13;
+    return v > 2 || chevron < -12 ? 15 : 14;
+  }
+  const d = u - 55;
+  if (v >= -29 && v <= 8 && Math.abs(d) < 7 - 0.007 * (v + 10) ** 2) {
+    if (v < -27 || v > 6 || Math.abs(d) > 5.5) return 1;
+    if (v < -24 || (v > -16 && v < -9) || (v > -4 && v < 0)) return 9;
+    return d < -2 ? 13 : d > 3 ? 15 : 14;
+  }
+  if (v >= 8 && v < 14 && u < 44 - (v - 8) * 0.6) return v < 12 ? 2 : 5;
+  if (v >= 6 && v < 11 && Math.abs(d) < 10 - Math.abs(v - 8)) return v < 8 ? 9 : 4;
+  return 0;
+}
 export function makeProject() {
   const ocean = Buffer.alloc(32768),
     foam = Buffer.alloc(16384),
@@ -49,20 +76,19 @@ export function makeProject() {
         buf.writeUInt16LE(j | 0x2000 | (sky.index << 10), at + 2 * j);
       } else tiles.push(t);
     }
-    const q = Uint8Array.from({ length: 128 * 72 }, (_, i) => marker(i % 128, i >> 7, n >> 1)),
-      map = banks[4 + (n >> 4)],
+    const map = banks[4 + (n >> 4)],
       chr = banks[8 + (n >> 4)].subarray(at, at + 2048);
     let id = 0;
-    for (let y = 0; y < 9; y++)
-      for (let x = 0; x < 16; x++) {
-        const t = Uint8Array.from({ length: 64 }, (_, i) => q[(8 * y + (i >> 3)) * 128 + x * 8 + (i % 8)]);
+    for (let y = 0; y < 18; y++)
+      for (let x = 0; x < 8; x++) {
+        const t = Uint8Array.from({ length: 64 }, (_, i) =>
+          deck(x * 8 + (i & 7), y * 8 + (i >> 3) - 72, n));
         if (!t.some(Boolean)) continue;
-        if (++id > 64) throw Error('ring overflow ' + n);
+        if (++id > 64) throw Error('deck overflow ' + n);
         tile(chr, id - 1, t);
-        for (let flip = 0; flip < 4; flip++) {
-          const tx = flip & 1 ? 15 - x : 16 + x,
-            ty = flip & 2 ? 8 - y : 9 + y;
-          map.writeUInt16LE(id | 0x2000 | (flip << 14), at + 2 * (ty * 32 + tx));
+        for (let flip = 0; flip < 2; flip++) {
+          const tx = flip ? 15 - x : 16 + x;
+          map.writeUInt16LE(id | 0x2000 | (flip << 14), at + 2 * (y * 32 + tx));
         }
       }
   }
@@ -109,7 +135,9 @@ export function makeProject() {
   for (let k = 0; k < 4; k++) tile(poses, 247 + k, floatTile(k));
   const inc = (path) => '\nincbin "' + path + '"\n';
   let asm =
-    readFileSync(new URL('snes.asm', import.meta.url), 'utf8') +
+    readFileSync(new URL('snes.asm', import.meta.url), 'utf8').replace(
+      'AIRTABLE', Array.from({ length: 57 }, (_, i) =>
+        Math.round(12 * i / 56 + 4 * 42 * i * (56 - i) / (56 * 56))).join(',')) +
     'bearings: db ' +
     course.direction.map((_, i) => Math.floor((i * 128) / 720)) +
     '\nforces: db ' +

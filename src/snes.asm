@@ -33,7 +33,8 @@ reset:
  sta $212d
  lda #$02
  sta $2130
- lda #$52
+ ; Blend only spray and reflection sprites. BG2 is solid deck paint.
+ lda #$50
  sta $2131
  stz $2133
  lda #$13
@@ -112,6 +113,11 @@ clearvars:
  stz $210e
  stz $210e
 home:
+ stz $06
+ stz $47
+ stz $48
+ stz $49
+ stz $4a
  stz $50
  stz $51
  stz $52
@@ -149,59 +155,26 @@ loop:
  beq +
  jmp home
 +
- lda $05
- and #$02
- beq .right
- lda #$03
- sta $02
- lda $00
- cmp #$11
- bcc .right
- dec $00
-.right:
- lda $05
- and #$01
- beq .vertical
- lda #$01
- sta $02
- lda $00
- cmp #$ef
- bcs .vertical
- inc $00
-.vertical:
+ lda $42
+ beq .race
  lda $4218
  ora $05
  and #$88
- beq .coast
+ beq .armed
  lda $42
- beq .race
  cmp #$02
- beq +
- jmp .same
-+
- jmp home
-.coast:
- lda $42
  bne +
- jmp .place
+ jmp home
 +
+ jmp .same
+.armed:
  lda #$02
  sta $42
  jmp .same
 .race:
- lda $46
- cmp #$04
- bcc .pace
- lda $03
- and #$07
- cmp #$01
- beq .fast
-.pace:
- lda $44
- bne .fast
- lda $03
- and #$01
- beq .fast
+ jsr steer
+ jsr throttle
+ bcs .fast
  jmp .place
 .fast:
  jsr carve
@@ -250,6 +223,7 @@ loop:
  stz $41
  bra .place
 .over:
+ stz $47
  stz $43
  inc $42
  lda #$80
@@ -300,7 +274,32 @@ loop:
  lda #$95
  sta $01
  lda $43
- beq .sea
+ bne .airborne
+ ; Ride up the deck during the last six phases before launch.
+ lda $42
+ bne .sea
+ lda $06
+ cmp #$36
+ bcc .sea
+ lda $00
+ sec
+ sbc $08
+ clc
+ adc #$20
+ cmp #$41
+ bcs .sea
+ lda $06
+ sec
+ sbc #$35
+ asl
+ sta $4b
+ lda $01
+ sec
+ sbc $4b
+ sta $01
+ stz $04
+ bra .sea
+.airborne:
  rep #$20
  and #$00ff
  tax
@@ -386,7 +385,7 @@ loop:
  bne .poll
  jmp loop
 arc:
- db 0,3,6,9,12,15,17,20,22,24,26,28,30,32,34,35,37,38,39,40,41,42,43,44,44,44,45,45,45,45,45,44,44,44,43,42,41,40,39,38,37,35,34,32,30,28,26,24,22,20,17,15,12,9,6,3,0
+ db AIRTABLE
 depth:
  db 79,79,80,80,81,81,82,82,83,83,84,84,85,86,87,87,88,89,90,91,92,92,93,94,95,96,98,99,100,101,102,103,105,106,107,108,110,111,113,114,116,117,119,120,122,123,125,127,128,130,132,134,135,137,139,141,143,145,147,149
 route:
@@ -520,7 +519,7 @@ draw:
  sta $0202,x
  inc
  sta $0206,x
- lda #$30
+ lda #$20
  sta $0203,x
  sta $0207,x
  bra .glints
@@ -542,11 +541,15 @@ draw:
  sbc $53
  bra .particles
 .gateSpray:
+ ; Keep water glints at the pontoons, never over the deck.
  lda $08
  sta $56
  lda $0a
  sta $57
  lda $06
+ cmp #$14
+ bcs .particles
+ lda #$3f
 .particles:
  rep #$20
  and #$003f
@@ -626,6 +629,9 @@ wake:
  beq .ready
  dec $29
 .ready:
+ lda $01
+ cmp #$95
+ bne .draw
  lda $43
  bne .draw
  lda $04
@@ -953,6 +959,141 @@ guides:
  rts
 lanes:
  db 128,96,144,160,128,112,144,160,112,96,128,144
+; Signed eighths of a pixel. Lean into a turn, coast sideways on release.
+steer:
+ lda $05
+ and #$03
+ beq .ease
+ cmp #$01
+ beq .right
+ lda $49
+ cmp #$f8
+ beq .move
+ dec $49
+ bra .move
+.right:
+ lda $49
+ cmp #$08
+ beq .move
+ inc $49
+ bra .move
+.ease:
+ lda $49
+ beq .done
+ bmi .recover
+ dec $49
+ bra .move
+.recover:
+ inc $49
+.move:
+ lda $49
+ beq .done
+ bmi .left
+ lda #$01
+ sta $02
+ lda $4a
+ clc
+ adc $49
+ cmp #$08
+ bcc .save
+ sbc #$08
+ pha
+ lda $00
+ cmp #$ef
+ bcs +
+ inc $00
++
+ pla
+ bra .save
+.left:
+ lda #$03
+ sta $02
+ lda $4a
+ clc
+ adc $49
+ bcs .save
+ adc #$08
+ pha
+ lda $00
+ cmp #$11
+ bcc +
+ dec $00
++
+ pla
+.save:
+ sta $4a
+.done:
+ rts
+
+; $47 velocity, $48 fractional travel. 64 units per viewpoint.
+; Down without gas brakes. Down with gas still braces for landing.
+throttle:
+ lda $4218
+ ora $05
+ and #$88
+ bne .gas
+ lda $05
+ and #$04
+ bne .brake
+ lda $03
+ and #$01
+ bne .advance
+ lda $47
+ beq .advance
+ dec $47
+ bra .advance
+.brake:
+ lda $47
+ sec
+ sbc #$03
+ bcs +
+ lda #$00
++
+ sta $47
+ bra .advance
+.gas:
+ lda #$20
+ sta $4b
+ lda $46
+ cmp #$04
+ bcc +
+ lda #$28
+ sta $4b
++
+ lda $47
+ cmp $4b
+ beq .advance
+ bcs .slow
+ inc $47
+ bra .advance
+.slow:
+ dec $47
+.advance:
+ lda $47
+ beq .idle
+ lda $44
+ beq .normal
+ lda $47
+ clc
+ adc #$20
+ cmp #$40
+ bcc .add
+ lda #$40
+ bra .add
+.normal:
+ lda $47
+.add:
+ clc
+ adc $48
+ cmp #$40
+ bcc .save
+ sbc #$40
+.save:
+ sta $48
+ rts
+.idle:
+ clc
+ rts
 carve:
  ldx $50
  lda forces,x
