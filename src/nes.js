@@ -1,4 +1,4 @@
-import { ocean } from './nes-ocean.js';
+import { ocean, coast, surface } from './nes-ocean.js';
 import { riderSprite, source, table } from './slalom.js';
 import { font } from './art.js';
 export function makeProject() {
@@ -13,17 +13,42 @@ export function makeProject() {
   }
   for (let f = 0; f < 48; f++) {
     const { ink, pal } = ocean(f / 48);
-    for (let j = 0; j < 960; j++) {
+    for (let x = 0; x < 64; x++)
+      maps[f * 1024 + 960 + x] = Math.round(8 - 6 * surface(x * 4, 184, (f * Math.PI) / 24));
+    for (let j = 256; j < 960; j++) {
       const bank = 4 + 4 * (f % 12) + (j >> 8),
         base = (j % 32) * 8 + (j >> 5) * 2048;
       maps[f * 1024 + j] = bank + 64 * pal[j];
       put((((f / 12) | 0) * 64 + bank) * 256 + (j & 255), (x, y) => ink[base + y * 256 + x]);
     }
   }
+  // Every high CHR page can pair any of its 12 wave phases with any
+  // of 24 shoreline positions. Bank 6 in PRG holds the attribute strips.
+  for (let p = 0; p < 24; p++) {
+    const { ink, pal } = coast(p * 0.17, 12 - p),
+      bank = p < 12 ? 4 + p * 4 : 40 + p;
+    for (let j = 0; j < 256; j++) {
+      maps[49152 + p * 256 + j] = bank + 64 * pal[j];
+      const base = (j % 32) * 8 + (j >> 5) * 2048;
+      for (let page = 0; page < 4; page++)
+        put((page * 64 + bank) * 256 + j, (x, y) => ink[base + 256 * y + x]);
+    }
+  }
   for (let n = 0; n < 16; n++) {
     const b = riderSprite(n, 24, 32);
     for (let j = 0; j < 12; j++)
       put(n * 12 + j, (x, y) => b[(((j / 3) | 0) * 8 + y) * 24 + (j % 3) * 8 + x]);
+    // Each MMC5 sprite page holds two depth steps. Leave room for the poles.
+    for (let j = 0; j < 8; j++)
+      put((4 + (n >> 1)) * 64 + 16 + (n & 1) * 8 + j, (x, y) => {
+        const k = 0.33 + n * 0.051,
+          u = Math.abs(x + (j % 4) * 8 - 15.5) / k,
+          v = (y + (j >> 2) * 8 - 7.5) / k;
+        if (Math.abs(v) > 7 || u > 11 + v * 0.47) return 0;
+        if (v > 5.5) return 1;
+        if (v < -5.5 || u > 9 + v * 0.47 || Math.abs(v + 3 - u * 0.69) < 1.6) return 3;
+        return 2;
+      });
     const h = 5 + n * 1.65;
     for (let j = 0; j < 8; j++)
       put((4 + (n >> 1)) * 64 + (n & 1) * 8 + j, (x, y) => {
@@ -34,6 +59,19 @@ export function makeProject() {
       });
   }
   // Small paired leading beacons and foam spray below the transom.
+  // Eight perspective sizes for the blue pace rider.
+  for (let i = 0; i < 8; i++) {
+    const w = 9 + i,
+      h = 10 + 2 * i,
+      pic = riderSprite(3, w, h);
+    for (let j = 0; j < 6; j++)
+      put((i < 5 ? 96 + i * 6 : 224 + (i - 5) * 6) + j, (x, y) => {
+        let u = x + 8 * (j % 2) - ((16 - w) >> 1),
+          v = y + 8 * (j >> 1) - 24 + h;
+        return u >= 0 && u < w && v >= 0 ? pic[v * w + u] : 0;
+      });
+  }
+  put(223, (x, y) => ((x - 3.5) ** 2 + (y - 3) ** 2 * 5 < 18 ? 1 : 0));
   put(214, (x, y) => (x < 1 || x > 6 || Math.abs(x - 3.5) > 1.5 + y / 4 ? 0 : y === 1 || y === 5 ? 3 : 2));
   for (let n = 0; n < 8; n++)
     put(215 + n, (x, y) => {
@@ -49,6 +87,7 @@ export function makeProject() {
     '.segment "HEADER"\n.byte $4e,$45,$53,$1a,32,128,$50,0,0,0,0,0,0,0,0,0\n.segment "WATER"\n.incbin "maps.bin"\n.segment "CHR"\n.incbin "water.chr"\n.segment "AUX"\n' +
     source('slalom.s') +
     table('pages', 48, (i) => (i / 12) | 0) +
+    table('bearing', 160, (i) => Math.max(0, Math.min(23, Math.round((i - 19) * 0.19)))) +
     table('scale', 160, (i) => i * 1.6) +
     source('nes.s');
   const cfg = `MEMORY {

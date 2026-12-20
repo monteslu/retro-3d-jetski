@@ -16,9 +16,13 @@ volatile __at(0xc030) u8 gate;
 volatile __at(0xc031) u8 score;
 volatile __at(0xc032) u8 done;
 volatile __at(0xc033) u8 progress;
+volatile __at(0xc035) u8 lap;
+volatile __at(0xc036) u8 chain;
+volatile __at(0xc034) u8 air;
+static const u8 arc[]={0,0,0,2,7,11,15,19,22,25,28,30,31,32,32,32,31,30,28,25,22,19,15,11,7,2,0};
 static const u8 route[]={16,12,19,16,21,15,11,16,20,14,18,12};
 void reset(void){
- surface=gate=score=done=progress=0; x=128;y=139;tick=dive=face=flip=step=0;
+ lap=chain=air=surface=gate=score=done=progress=0; x=128;y=139;tick=dive=face=flip=step=0;
  rx=16;ry=10;age=0;
 }
 void swim(u8 pad){
@@ -29,17 +33,21 @@ void swim(u8 pad){
  face=0;
  if((pad&4)&&x>XMIN){x-=3;face=3;}
  if((pad&8)&&x<XMAX){x+=3;face=1;}
- y=138+((tick>>1)&3);
+ y=138+((tick>>1)&3)-arc[air];
+ if(air)air--;
  if(gas||((progress||gate)&&!(tick&1)))progress++;
+ if(gas && chain>=4 && !(tick&3))progress++;
  if(progress>=48){
    u8 target=rx*8+4;
    dive=(x+22<target||x>target+22);
-   if(!dive)score++;
+   if(!dive){score++;chain++;}else chain=0;
+   if(gas && x+12>=target && x<=target+12)air=26;
    progress=0;gate++;
+   if(gate==12 && score>=9 && lap<2){gate=score=0;lap++;}
    if(gate>=12){done=1;surface=1;age=score<9;rx=16;ry=11;}
-   else rx=route[gate];
+   else rx=lap==1?32-route[gate]:route[gate];
  }
- if(!done){age=progress>>1;ry=10+(progress>>3);}
+ if(!done){age=progress>>1;ry=9+(progress>>3)+(progress>=36)+(progress>=44);}
  }
  step=face*3+(dive?2:((tick>>2)&1));
  flip^=1;

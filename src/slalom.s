@@ -15,7 +15,12 @@ gate=$ac
 hits=$ad
 result=$ae
 power=$af
+lapNo=$b4
+charge=$b5
 init:
+ lda #0
+ sta lapNo
+ sta charge
  lda #80
  sta swX
  sta ringX
@@ -24,6 +29,7 @@ init:
  lda #70
  sta ringY
  lda #0
+ sta swDir
  sta swTime
  sta face
  sta frame
@@ -85,13 +91,25 @@ driving:
  and #15
  tax
  lda bob,x
- sta swY
+ ldx swDir
+ beq :+
+ sec
+ sbc jumpArc,x
+ dec swDir
+: sta swY
  lda buttons
  and #17
  beq coast
+ lda charge
+ cmp #4
  lda power
- cmp #5
+ bcc :+
+ cmp #6
  bcs roll
+ bcc accelerate
+: cmp #5
+ bcs roll
+accelerate:
  inc power
  bne roll
 coast:
@@ -107,10 +125,10 @@ roll:
  bcs cross
  sta swAge
  lsr
- sta swDir
  lsr
- clc
- adc #69
+ lsr
+ tax
+ lda approach,x
  sta ringY
  lda swAge
  lsr
@@ -131,21 +149,52 @@ cross:
  adc #21
  cmp #43
  bcs miss
- inc hits
+ cmp #13
+ bcc :+
+ cmp #30
+ bcs :+
+ lda power
+ cmp #4
+ bcc :+
+ lda #32
+ sta swDir
+: inc hits
+ inc charge
  lda #0
  sta deep
  beq gateNext
 miss:
  lda #16
  sta deep
+ lda #0
+ sta charge
  lda #1
  sta power
 gateNext:
  inc gate
  ldx gate
  cpx #12
+ bcc nextPost
+ lda hits
+ cmp #9
+ bcc finish
+ inc lapNo
+ lda lapNo
+ cmp #3
  bcs finish
- lda course,x
+ ldx #0
+ stx hits
+ stx gate
+nextPost:
+ lda lapNo
+ cmp #1
+ bne :+
+ lda #160
+ sec
+ sbc course,x
+ jmp placePost
+: lda course,x
+placePost:
  sta ringX
  lda #0
  sta swAge
@@ -154,6 +203,8 @@ gateNext:
  sta ringY
  rts
 finish:
+ lda #0
+ sta swDir
  lda #80
  sta ringX
  lda #95
@@ -166,5 +217,7 @@ finish:
  lda #15
 : sta swell
  rts
+jumpArc: .byte 0,0,0,0,3,7,11,15,18,21,24,26,28,30,31,32,33,33,33,32,31,30,28,26,24,21,18,15,11,7,4,2,0
+approach: .byte 69,70,71,72,73,74,75,76,77,79,81,83,85,87,89,91,93,95,97,99,102,105,108,111,114,117,120,124,128,132,136,140
 course: .byte 80,49,106,78,123,72,39,84,117,67,103,53
 bob: .byte 145,143,141,141,142,144,146,149,149,148,145,144,143,144,146,147

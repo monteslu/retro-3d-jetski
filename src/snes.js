@@ -1,7 +1,7 @@
 import { spray, wake } from './snes-spray.js';
 import { colors, skylineTile, oceanFrame, quadrant } from './snes-bay.js';
 
-import { model, marker } from './sprint.js';
+import { meter, challenger, model, marker } from './sprint.js';
 import { quantize } from './ridge-tiles.js';
 import { readFileSync } from 'node:fs';
 import { soundtrack } from './snes-music.js';
@@ -91,6 +91,7 @@ export function makeProject() {
         ),
       );
   }
+  for (const draw of [challenger, meter]) draw((j, p) => tile(poses, 216 + j, p));
   const inc = (path) => '\nincbin "' + path + '"\n';
   let asm =
     readFileSync(new URL('snes.asm', import.meta.url), 'utf8') +

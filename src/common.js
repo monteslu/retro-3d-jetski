@@ -14,7 +14,14 @@ export function engine() {
     '};\n';
   return (
     table('pathXY', course.track) +
-    table('flags', course.buoys) +
+    // Pull selected buoys onto the spline. Following its center blindly
+    // now loses the chain, while the opening gates teach the two colors.
+    table(
+      'flags',
+      course.buoys.map(([x, z, i, s], n) =>
+        n % 3 === 2 ? [...course.track[i].slice(0, 2), i, s] : [x, z, i, s],
+      ),
+    ) +
     table('boards', course.ramps) +
     'static const signed char sn[]={' +
     sine +

@@ -33,6 +33,11 @@ echoY=34
 sink=38
 bodyBank=39
 bodyPage=40
+gap=41
+pilot=42
+waterline=43
+pace=44
+bearingPtr=45
 palette:
 .byte $11,$21,$31,$30, $11,$21,$3c,$30, $11,$0b,$21,$2a, $11,$21,$16,$30
 .byte $11,$0f,$16,$30, $11,$0f,$28,$30, $11,$11,$31,$30, $11,$01,$11,$31
@@ -52,6 +57,8 @@ reset:
  lda #3
  sta $5100
  sta $5101
+ lda #$86
+ sta $5115
  lda #$be
  sta $5116
  lda #$bf
@@ -145,6 +152,7 @@ loop:
 : lda hits
  pha
  jsr tick
+ jsr follow
  pla
  cmp hits
  beq :+
@@ -200,10 +208,12 @@ loop:
  sec
  sbc #8
  sta xpos
- lda ringY
- asl
- sec
- sbc #87
+ lda swAge
+ lsr
+ lsr
+ lsr
+ tax
+ lda depthY,x
  sta ypos
  lda swell
  and #1
@@ -221,8 +231,29 @@ loop:
  adc #26
  sta xpos
  jsr pole
+ jsr kicker
  jsr spray
+ jsr rival
 score:
+ lda lapNo
+ cmp #3
+ bcc :+
+ lda #2
+: clc
+ adc #193
+ sta $2d1
+ lda #209
+ sta $2d5
+ lda #195
+ sta $2d9
+ .repeat 3,j
+ lda #12
+ sta $2d0+4*j
+ lda #1
+ sta $2d2+4*j
+ lda #216+8*j
+ sta $2d3+4*j
+ .endrepeat
  ldx hits
  lda tens,x
  sta $271
@@ -237,9 +268,13 @@ score:
  lda result
  beq :+
  ldx #0
+ lda gap
+ cmp #9
+ bcs @lost
  lda hits
  cmp #9
  bcs @won
+@lost:
  ldx #5
 @won:
  .repeat 5,j
@@ -284,11 +319,22 @@ score:
  lda #0
  sta ptr
  ldy #0
- .repeat 4,j
-: lda (ptr),y
- sta $5c00+j*256,y
+ sta bearingPtr
+ ldx swX
+ lda bearing,x
+ clc
+ adc #$a0
+ sta bearingPtr+1
+: lda (bearingPtr),y
+ sta $5c00,y
  iny
- .if j=3
+ bne :-
+ inc ptr+1
+ .repeat 3,i
+: lda (ptr),y
+ sta $5d00+i*256,y
+ iny
+ .if i=2
  cpy #192
  .endif
  bne :-
@@ -305,12 +351,171 @@ score:
  lda #0
  sta wave
 : jmp loop
+; Map tail stores one signed swell sample per four horizontal pixels.
+; Read the previous displayed phase before switching banks.
+follow:
+ lda ptr+1
+ beq @flat
+ dec ptr+1
+ ldx swX
+ lda scale,x
+ lsr
+ lsr
+ ora #192
+ tay
+ lda (ptr),y
+ sec
+ sbc #8
+ sta temp
+ clc
+ adc #186
+ sta waterline
+ lda swDir
+ bne @flat
+ lda temp
+ clc
+ adc #144
+ sta swY
+@flat:
+ lda power
+ bne @race
+ lda #40
+ sta gap
+ lda #92
+ sta pilot
+ rts
+@race:
+ lda result
+ bne @done
+ ; Relative race distance. The other ski runs 5.25 units per tick.
+ lda clock
+ and #3
+ bne :+
+ lda gap
+ cmp #222
+ bcs :+
+ inc gap
+: lda power
+ cmp #5
+ beq @steer
+ bcc @slow
+ lda gap
+ beq @steer
+ dec gap
+ bne @steer
+@slow:
+ lda gap
+ cmp #222
+ bcs @steer
+ inc gap
+@steer:
+ lda pilot
+ cmp ringX
+ beq @done
+ bcc @right
+ dec pilot
+ rts
+@right:
+ inc pilot
+@done:
+ rts
+rival:
+ lda gap
+ cmp #8
+ bcs :+
+ rts
+:
+ lsr
+ lsr
+ lsr
+ lsr
+ lsr
+ tax
+ lda boats,x
+ sta base
+ ldx pilot
+ lda scale,x
+ sec
+ sbc #8
+ sta xpos
+ lda gap
+ lsr
+ sta temp
+ lda #153
+ sec
+ sbc temp
+ sta ypos
+ .repeat 6,j
+ lda xpos
+ clc
+ adc #(j .mod 2)*8
+ sta $2bb+4*j
+ lda ypos
+ clc
+ adc #(j/2)*8
+ sta $2b8+4*j
+ lda base
+ clc
+ adc #j
+ sta $2b9+4*j
+ lda #3
+ sta $2ba+4*j
+ .endrepeat
+@hidden:
+ rts
+boats: .byte 236,230,224,120,114,108,102,96
+kicker:
+ ldx ringX
+ lda scale,x
+ sec
+ sbc #16
+ sta xpos
+ ldy #0
+ ldx #0
+@part:
+ txa
+ and #3
+ asl
+ asl
+ asl
+ clc
+ adc xpos
+ sta $297,y
+ txa
+ and #4
+ asl
+ clc
+ adc ypos
+ adc #25
+ sta $294,y
+ txa
+ clc
+ adc base
+ adc #16
+ sta $295,y
+ lda #0
+ sta $296,y
+ iny
+ iny
+ iny
+ iny
+ inx
+ cpx #8
+ bne @part
+ rts
+depthY: .byte 39,40,41,42,43,44,45,46,47,48,50,52,54,56,58,60,62,65,68,71,75,79,83,88,93,99,106,113,121,130,140,151
 spray:
  ldx gate
  cpx #11
  bcs @foam
  lda course+1,x
- tax
+ ldy lapNo
+ cpy #1
+ bne :+
+ lda #160
+ sec
+ sbc course+1,x
+: tax
  lda scale,x
  lsr
  clc
@@ -330,6 +535,23 @@ spray:
  sta $286
  sta $28a
 @foam:
+ lda swDir
+ beq @water
+ ldx swX
+ lda scale,x
+ sec
+ sbc #4
+ sta $2b7
+ lda #223
+ sta $2b5
+ lda #3
+ sta $2b6
+ lda waterline
+ sta $2b4
+ lda swDir
+ cmp #4
+ bcs @end
+@water:
  lda power
  beq @end
  ldx swX
@@ -342,7 +564,7 @@ spray:
  sta $293
  lda swY
  clc
- adc #42
+ adc #46
  sta $28c
  sta $290
  lda clock
@@ -387,8 +609,11 @@ pole:
  clc
  adc base
  sta $201,x
+ cpx #80
  lda #1
- sta $202,x
+ bcc :+
+ lda #0
+: sta $202,x
  inx
  inx
  inx

@@ -28,6 +28,10 @@ export function ring(x, y, n, ratio = 1) {
   const k = 0.32 + n * 0.056,
     dx = Math.abs(Math.abs(x) / k - 17),
     dy = y / k;
+  // Floating kicker. The rails spread toward the camera, framing a white chevron.
+  const u = Math.abs(x) / k;
+  if (dy >= -6 && dy <= 7 && u < 8 + dy * 0.38)
+    return dy < -4.6 || dy > 5 || u > 6 + dy * 0.38 || Math.abs(dy + 2 - u * 0.72) < 1.45 ? 3 : 2;
   if (dy > -15 && dy < 10 && dx < (dy < 6 ? 3.1 + 0.12 * (dy + 14) : 6))
     return dy < -11 || (dy > -5 && dy < -1) || dy >= 6 ? 3 : 2;
   if (dx < 7 && dy >= 10 && dy < 13) return 3;

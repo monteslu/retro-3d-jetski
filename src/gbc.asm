@@ -110,11 +110,18 @@ Reset:
  ld [$c00a],a
  ld [$c00b],a
  ld [$c00c],a
+ ld [$c00d],a
+ ld [$c00e],a
+ ld [$c00f],a
  ld [Face],a
  ld [Page],a
  ld [Dive],a
  ld [SplashSize],a
  ld [$c018],a
+ ld a,32
+ ld [$c010],a
+ ld a,106
+ ld [$c011],a
  ld a,80
  ld [Xpos],a
  ld a,112
@@ -162,27 +169,35 @@ Loop:
  ld a,[$c00a]
  ld hl,Age
  or [hl]
- jr z,.gate
+ jp z,.gate
  ld a,[Tick]
  and 1
  jr z,.gas
- jr .gate
+ jp .gate
 .idle
  ld a,1
  ld [$c00c],a
- jr .compose
+ jp .compose
 .gas
  ld a,[$c00c]
  or a
  jp nz,Reset
  ld a,[SplashSize]
  or a
- jr nz,.compose
+ jp nz,.compose
  ld hl,Age
+ ld a,[$c00f]
+ cp 4
+ jr c,.normal
+ ld a,[Tick]
+ and 3
+ jr nz,.normal
+ inc [hl]
+.normal
  inc [hl]
  ld a,[hl]
  cp 24
- jr c,.gate
+ jp c,.gate
  ld a,[Rx]
  add a
  add a
@@ -194,18 +209,46 @@ Loop:
  cp 41
  ld a,1
  jr nc,.miss
+ ld a,[Xpos]
+ sub b
+ add 7
+ cp 19
+ jr nc,.edge
+ ld a,14
+ ld [$c00d],a
+.edge
  ld hl,$c00b
+ inc [hl]
+ ld hl,$c00f
  inc [hl]
  xor a
 .miss
  ld [Dive],a
+ or a
+ jr z,.clearage
+ xor a
+ ld [$c00f],a
+.clearage
  xor a
  ld [Age],a
  ld hl,$c00a
  inc [hl]
  ld a,[hl]
  cp 12
- jr c,.gate
+ jp c,.gate
+ ld a,[$c00b]
+ cp 9
+ jr c,.end
+ ld hl,$c00e
+ inc [hl]
+ ld a,[hl]
+ cp 3
+ jr nc,.end
+ xor a
+ ld [$c00a],a
+ ld [$c00b],a
+ jr .gate
+.end
  ld a,24
  ld [SplashSize],a
  ld a,[$c00b]
@@ -218,14 +261,20 @@ Loop:
  ld [Rx],a
  ld a,9
  ld [Ry],a
- jr .compose
+ jp .compose
 .gate
  ld a,[$c00a]
  ld e,a
  ld d,0
  ld hl,Course
  add hl,de
+ ld a,[$c00e]
+ cp 1
  ld a,[hl]
+ jr nz,.place
+ ld a,20
+ sub [hl]
+.place
  ld [Rx],a
  ld a,[Age]
  srl a
@@ -235,6 +284,21 @@ Loop:
  ld a,[Tick]
  and 3
  add 112
+ ld b,a
+ ld a,[$c00d]
+ or a
+ jr z,.level
+ dec a
+ ld [$c00d],a
+ ld e,a
+ ld d,0
+ ld hl,Arc
+ add hl,de
+ ld a,b
+ sub [hl]
+ ld b,a
+.level
+ ld a,b
  ld [Ypos],a
 .compose
  ld a,[Tick]
@@ -410,6 +474,97 @@ ENDC
  ld a,c
  cp 6
  jr nz,.next
+ ld a,[SplashSize]
+ or a
+ jr nz,.hide
+ ld a,[$c00a]
+ ld de,Age
+ ld b,a
+ ld a,[de]
+ or b
+ jr z,.distance
+ ld a,[Rx]
+ add a
+ add a
+ add a
+ ld c,a
+ ld a,[$c011]
+ cp c
+ jr z,.same
+ jr c,.right
+ dec a
+ jr .same
+.right
+ inc a
+.same
+ ld [$c011],a
+ ld a,[Tick]
+ and 3
+ jr nz,.distance
+ ld a,[Dive]
+ or a
+ jr z,.closing
+ ld a,[$c010]
+ cp 88
+ jr nc,.distance
+ inc a
+ jr .set
+.closing
+ ld a,[$c00f]
+ cp 4
+ jr c,.distance
+ ld a,[$c010]
+ or a
+ jr z,.distance
+ dec a
+.set
+ ld [$c010],a
+.distance
+ ld a,[$c010]
+ cp 6
+ jr c,.hide
+ srl a
+ ld c,a
+ ld a,105
+ sub c
+ ld c,a
+ ld b,0
+.other
+ ld a,b
+ and 6
+ add a
+ add a
+ add c
+ ld [hli],a
+ ld a,[$c011]
+ ld d,a
+ ld a,b
+ and 1
+ add a
+ add a
+ add a
+ add d
+ ld [hli],a
+ ld a,b
+ ld [hli],a
+IF DEF(DMG)
+ ld a,16
+ELSE
+ ld a,1
+ENDC
+ ld [hli],a
+ inc b
+ ld a,b
+ cp 6
+ jr nz,.other
+ ret
+.hide
+ xor a
+ ld b,24
+.off
+ ld [hli],a
+ dec b
+ jr nz,.off
  ret
 ; Run DMA from HRAM, keeping sprite updates atomic during VBlank.
 PushOam:
@@ -481,4 +636,5 @@ Colors:
 Attributes:
  INCBIN "attributes.bin"
 
+Arc: db 0,3,9,14,18,21,23,23,22,20,16,12,6,1
 Course: db 10,6,13,10,15,9,5,10,14,8,12,6

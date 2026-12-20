@@ -2,7 +2,7 @@
 // used for guidance, checkpoint ordering and computer drivers.
 typedef struct {
   int x, z, heading, lean, v, progress, phase, air, chain, gate, notice, boost,
-      finished, place;
+      finished, place, launch, splash, wake, trim;
   long time;
 } Race;
 static int limit(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
@@ -17,11 +17,16 @@ static void reset(Race *r) {
   r->heading = pathXY[0][2];
   r->lean = r->v = r->progress = r->phase = r->air = r->chain = r->gate =
       r->notice = r->boost = r->finished = 0;
+  r->launch = r->splash = r->wake = r->trim = 0;
   r->time = 0;
   r->place = 6;
 }
 static int rival(Race *r, int n) {
-  return 80 + n * 64 + (r->time * (94 + 7 * n) >> 4);
+  return 80 + n * 64 + (r->time * (98 + 7 * n) >> 4);
+}
+// The same lateral weave drives the rival hull and the two wake arms.
+static int lane(long tick, int n) {
+  return (n - 2) * 38 + sine((tick >> 1) + (n + 40) * 83) / 3;
 }
 static int swellHeight(int phase) {
   return (sine(phase * 2) + sine(phase * 3 + 45) / 2) >> 5;
@@ -50,7 +55,25 @@ static void run(Race *r, int steer, int gas, int carve, int turbo) {
   r->lean = limit(r->lean + steer * 2, -12, 12);
   if (!steer)
     r->lean -= limit(r->lean, -2, 2);
-  int wanted = turn - limit(side / 28, -39, 39) + r->lean * (carve ? 5 : 3);
+  int wanted = turn - limit(side / 32, -39, 39) + r->lean * (carve ? 5 : 3);
+  if (r->launch)
+    wanted = turn + r->lean;
+  if (r->splash)
+    r->splash--;
+  if (r->wake)
+    r->wake--;
+  int distance = (r->progress - (forward >= 41)) * 64 + forward * 4 / 5;
+  if (!r->air && !r->wake && r->v > 20) {
+    for (int n = 0; n < 5; n++) {
+      int gap = rival(r, n) - distance;
+      if (gap > 18 && gap < 175 &&
+          mag(mag(side - lane(r->time, n)) - (12 + gap / 3)) < 10) {
+        r->wake = 18;
+        r->air = 5;
+        break;
+      }
+    }
+  }
   r->heading =
       (r->heading + limit((wanted + (wanted < 0 ? -4 : 4)) / 6, -4, 4)) & 255;
   if (r->boost)
@@ -59,7 +82,8 @@ static void run(Race *r, int steer, int gas, int carve, int turbo) {
     r->chain = 3;
     r->boost = 90;
   }
-  int top = (r->boost ? 61 : 34 + 2 * r->chain) - (carve ? 10 : 0);
+  int top = (r->boost ? 61 : 33 + 3 * r->chain + (r->wake ? 5 : 0)) -
+            (carve && !r->launch ? 10 : 0);
   if (mag(side) > 290) {
     top = 20;
     r->heading = (dir - (side > 0 ? 38 : -38)) & 255;
@@ -68,15 +92,28 @@ static void run(Race *r, int steer, int gas, int carve, int turbo) {
   r->x += (r->v * sine(r->heading + 64) + 256) >> 9;
   r->z += (r->v * sine(r->heading) + 256) >> 9;
   r->phase = (r->phase + 2 + (r->v >> 3)) & 255;
-  if (r->air)
-    r->air--;
-  else if (swellHeight(r->phase) >= 4 && swellHeight(r->phase - 6) < 4 &&
-           r->v > 37)
+  if (r->air) {
+    if (r->launch && r->air <= 9 && carve)
+      r->trim = 1;
+    if (!--r->air && r->launch) {
+      r->launch = 0;
+      r->splash = 14;
+      if (r->trim || mag(r->lean) < 5) {
+        r->boost = limit(r->boost + 32, 0, 96);
+        r->trim = 1;
+      } else
+        r->v -= r->v / 3;
+    }
+  } else if (swellHeight(r->phase) >= 4 &&
+             swellHeight(r->phase - 2 - (r->v >> 3)) < 4 && r->v > 37)
     r->air = 3;
   for (int n = 0; n < 11; n++) {
     if (mag(r->x - boards[n][0]) < 49 && mag(r->z - boards[n][1]) < 49 &&
-        r->v > 18 && r->air <= 10)
+        r->v > 18 && !r->launch && !r->splash) {
       r->air = 32;
+      r->launch = 1;
+      r->trim = 0;
+    }
   }
   if (r->notice > 0)
     r->notice--;
@@ -84,8 +121,8 @@ static void run(Race *r, int steer, int gas, int carve, int turbo) {
     r->notice++;
   const short *b = flags[r->gate];
   int f = pathXY[b[2]][2];
-  if (((r->progress - b[2]) & 255) < 6 &&
-      along(r->x - b[0], r->z - b[1], f) >= 0) {
+  int passed = (r->progress - b[2]) & 255;
+  if (passed < 6 && (passed >= 3 || along(r->x - b[0], r->z - b[1], f) >= 0)) {
     int dist = along(b[0] - r->x, b[1] - r->z, f + 64) * b[3];
     if (dist >= 24 && dist < 290) {
       if (r->chain < 5)
@@ -100,7 +137,7 @@ static void run(Race *r, int steer, int gas, int carve, int turbo) {
   }
   r->place = 1;
   for (int n = 0; n < 5; n++)
-    if (rival(r, n) > r->progress * 64 + forward * 4 / 5)
+    if (rival(r, n) > distance)
       r->place++;
 }
 static void px(int x, int y, int c) {
@@ -148,7 +185,7 @@ static void actor(const unsigned char *img, int w, int h, int x, int y,
 }
 static void paintRace(Race *r, int t) {
   int h = r->heading, water = 119 - swellHeight(r->phase),
-      lift = r->air * (32 - r->air) / 8;
+      lift = r->launch ? r->air * (32 - r->air) / 6 : r->air;
   // Project anchored objects in camera space. Draw far objects first.
   struct Obj {
     short d, x, k, c;
@@ -168,7 +205,7 @@ static void paintRace(Race *r, int t) {
       c = 14;
     } else {
       int p = rival(r, n - 40), a = (p >> 6) & 255, b = (a + 1) & 255,
-          u = p & 63, off = (n - 42) * 38 + sine((r->time >> 1) + n * 83) / 3;
+          u = p & 63, off = lane(r->time, n - 40);
       x = pathXY[a][0] + ((pathXY[b][0] - pathXY[a][0]) * u >> 6) -
           ((sine(pathXY[a][2]) * off) >> 7);
       z = pathXY[a][1] + ((pathXY[b][1] - pathXY[a][1]) * u >> 6) +
@@ -200,6 +237,19 @@ static void paintRace(Race *r, int t) {
       actor(jump, 24, 9, x, y, limit(2600 / d, 3, 28), 0, 14, 0);
     else {
       int size = limit(3700 / d, 4, 43);
+      // Widen the spray behind the other craft in perspective.
+      for (int j = 0; j < 20; j++) {
+        int dist = d - j * 10;
+        if (dist < 76)
+          break;
+        int span = (10 + j * 4) * 140 / dist, sy = 45 + 7300 / dist;
+        for (int sign = -1; sign <= 1; sign += 2) {
+          int wx = 120 + (x - 120) * d / dist + sign * span;
+          px(wx, sy, 7);
+          if ((j + t + c) & 2)
+            px(wx + sign, sy + 1, 9);
+        }
+      }
       for (int i = 0; i < size; i++)
         px(x + i - size / 2, y + (i * t % 3), i & 1 ? 9 : 7);
       actor(jet, 23, 29, x, y, size, 0, c, 0);
@@ -209,15 +259,18 @@ static void paintRace(Race *r, int t) {
   for (int i = -14; i <= 14; i++)
     for (int j = 0; j < 4; j++)
       px(cx + i, water + j, 2);
-  if (r->v)
-    for (int n = 0; n < 145; n++) {
+  if (r->v && lift < 12)
+    for (int n = 0; n < (r->splash ? 215 : 145); n++) {
       int q = (n * 79 + t * 5) & 63, side = n & 1 ? 1 : -1;
       int x =
           cx + side * (9 + (q * (14 + (n * 71 % 31)) >> 6)) - r->lean * q / 22;
       int y =
           water + (q >> 1) - (q * (64 - q) * (n % 19) >> 10) + (n * 17 % 9) - 4;
-      if (lift > 10 && q < 36)
-        continue;
+      if (r->splash) {
+        int a = 14 - r->splash;
+        y -= a * (15 - a) * (n % 11) >> 4;
+        x += side * a * 2;
+      }
       px(x, y, 9);
       px(x + side, y, 7);
       px(x + 2 * side, y + 1, 6);
@@ -275,7 +328,13 @@ static void paintRace(Race *r, int t) {
               : r->chain == 5 ? "BOOST READY"
                               : "CLEAN",
               2, r->notice < 0 ? 14 : 13);
-    if (r->boost)
+    if (r->launch)
+      caption(80, 133, r->trim ? "BRACED" : "BIG AIR!", 2, 13);
+    else if (r->splash)
+      caption(93, 133, r->trim ? "SMOOTH" : "ROUGH", 2, r->trim ? 13 : 14);
+    else if (r->boost)
       caption(94, 145, "TURBO", 2, 13);
+    else if (r->wake)
+      caption(94, 145, "WAKE", 2, 9);
   }
 }

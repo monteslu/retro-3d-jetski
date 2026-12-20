@@ -1,12 +1,12 @@
 import { source } from './common.js';
-import { marker, model } from './sprint.js';
+import { meter, challenger, marker, model } from './sprint.js';
 import { colors, waves, crest, wake, stroke } from './genesis-bay.js';
 const store = (buf, at, p) => {
   for (let i = 0; i < 64; i += 2) buf[at + (i >> 1)] = p[i] * 16 + p[i + 1];
 };
 export function makeProject() {
   const world = Buffer.alloc(48 * 32768),
-    actors = Buffer.alloc(60160 + 3 * 32 * 3072 + 4096);
+    actors = Buffer.alloc(60160 + 3 * 32 * 3072 + 4096 + 992);
   colors.forEach((v, i) =>
     actors.writeUInt16BE(((v >> 20) & 14) | ((v >> 8) & 224) | ((v << 4) & 3584), i * 2),
   );
@@ -53,6 +53,7 @@ export function makeProject() {
         ),
       );
   }
+  for (const draw of [challenger, meter]) draw((j, p) => store(actors, 359168 + 32 * j, p));
   // One quadrant of a double annular wavefront fits 84 sprite tiles.
   // The VDP reconstructs the other three with its native flip bits.
   for (let depth = 0; depth < 3; depth++)

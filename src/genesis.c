@@ -119,6 +119,7 @@ int main(bool hard) {
     moveWater(0, j);
   DMA_doDma(DMA_VRAM, (void *)(world + 15360), 0xc000, 512, 2);
   DMA_doDma(DMA_VRAM, (void *)(world + 15360), 0xe000, 512, 2);
+  DMA_doDma(DMA_VRAM, (void *)(actors + 359168), 1505 * 32, 496, 2);
   JOY_init();
   fmInit();
   VDP_setEnable(TRUE);
@@ -126,9 +127,10 @@ int main(bool hard) {
   static const u16 route[] = {160, 98,  212, 156, 246, 144,
                               78,  168, 234, 134, 206, 106};
   u16 gate = 0, hits = 0, done = 0, gas = 0;
-  u16 delay = 0, visible = 0;
+  u16 lap = 0, chain = 0, air = 0, surge = 0, visible = 0;
   s16 sx0 = 0, sx1 = 0, sx2 = 0, sy0 = 0, sy1 = 0, sy2 = 0;
   u16 life0 = 32, life1 = 32, life2 = 32;
+  s16 gap = 50, pilot = 196, running = 0;
   s16 x = 160, y = 154, ax = 160, ay = 154;
   for (;;) {
     JOY_update();
@@ -140,29 +142,65 @@ int main(bool hard) {
       if (!gas)
         done = 2;
       else if (done == 2) {
-        gate = hits = done = age = dive = 0;
+        lap = chain = air = surge = gate = hits = done = age = dive = 0;
         x = 160;
+        gap = 50;
+        pilot = 196;
+        running = 0;
       }
     } else {
       dir = dx > 0 ? 2 : dx < 0 ? 6 : 0;
-      x += dx * 2;
+      x += dx * (air ? 1 : 2);
+      if (air && !--air) {
+        // Touch down straight for an exit burst.
+        surge = !dx && dy > 0 ? 24 : 0;
+        life0 = 0;
+        sx0 = x;
+        sy0 = 161;
+      }
       if (x < 16)
         x = 16;
       if (x > 304)
         x = 304;
-      y = 159 + ((tick >> 2) & 3);
-      if (gas && !(tick & 1) && ++age >= 60) {
-        dive = (x + 36 >= route[gate] && x <= route[gate] + 36) ? 0 : 4;
-        if (!dive)
-          hits++;
-        if (++gate == 12) {
-          done = 1;
-          age = hits >= 9 ? 60 : 62;
-        } else
-          age = 0;
+      y = 159 + ((tick >> 2) & 3) - ((air * (56 - air)) >> 4);
+      if (surge)
+        surge--;
+      int post = lap == 1 ? 320 - route[gate] : route[gate];
+      if (gas)
+        running = 1;
+      if (running) {
+        pilot += (post > pilot) - (post < pilot);
+        if ((tick & 15) < 9 && gap < 119)
+          gap++;
       }
-      ax = done ? 160 : route[gate];
-      ay = done ? 104 : 82 + age * 5 / 4;
+      if (gas && (surge || !(tick & 1) || (chain >= 4 && (tick & 7) == 1)) &&
+          ++age) {
+        if (gap > 0)
+          gap--;
+        if (age >= 60) {
+          dive = (x + 36 >= post && x <= post + 36) ? 0 : 4;
+          if (!dive)
+            hits++;
+          if (x + 19 >= post && x <= post + 19)
+            air = 56;
+          chain = dive ? 0 : chain + 1;
+          gate++;
+          if (gate == 12 && hits >= 9 && lap < 2) {
+            gate = hits = 0;
+            lap++;
+          }
+          if (gate == 12) {
+            air = 0;
+            done = 1;
+            age = hits >= 9 && gap <= 8 ? 60 : 62;
+          } else
+            age = 0;
+        }
+      }
+      if (!done)
+        post = lap == 1 ? 320 - route[gate] : route[gate];
+      ax = done ? 160 : post + ((160 - (s16)post) * (60 - (s16)age) >> 7);
+      ay = done ? 104 : 78 + age / 2 + (age * age * 15 >> 10);
     }
     u16 pose =
         dir + ((tick & 8) ? 8 : 0) + (y >= 140 ? 16 : 0) + (dive >= 4 ? 32 : 0);
@@ -171,9 +209,20 @@ int main(bool hard) {
       for (int i = 0; i < 3; i++)
         sprite(x - 12 + i * 8, y - 30 + 8 * j + ((tick >> 3) & 1) + dive * 2,
                j * 3 + i);
+    sprite(10, 9, 124);
+    sprite(18, 9, 121 + lap);
+    sprite(288, 9, 125);
+    sprite(296, 9, 121 + (gap > 8));
+    for (int i = 0; i < 4; i++)
+      sprite(143 + i * 8, 9, 126 + (chain > i));
+    if (!done && gap > 8) {
+      for (int j = 0; j < 6; j++)
+        sprite(pilot - 8 + (j & 1) * 8, 136 - (gap >> 1) + 8 * (j >> 1),
+               97 + (gap >> 5) * 6 + j);
+    }
     if (dive < 4) {
       u16 *p = sat + (num << 2);
-      *p++ = y + 124;
+      *p++ = 284;
       *p++ = 0xd00 | (++num);
       *p++ = 0xa000 | (1280 + 8 * ((tick >> 2) & 15));
       *p = x + 112;
@@ -229,7 +278,7 @@ int main(bool hard) {
       int v = (tick + 7 * j) & 31;
       if (dive)
         sprite(x - 12 + 6 * j, y - v, 96);
-      else if ((gas || dx || dy) && v < 15)
+      else if (!air && (gas || dx || dy) && v < 15)
         sprite(x - 4 + ((j & 1) ? 1 : -1) * (10 + v),
                y - 4 - ((v * (15 - v)) >> 3), 96);
     }
@@ -242,7 +291,7 @@ int main(bool hard) {
         sprite(ax - 4 + ((j & 1) ? ux : -ux), ay - 4 - uy, 96);
       }
     sat[num * 4 - 3] = 0;
-    music(tick++, 0, dive == 1 ? 32 : 0);
+    music(tick++, surge, air == 55 ? 32 : 0);
     VDP_waitVSync();
     DMA_doDma(DMA_VRAM, (void *)(actors + 10368UL + pose * 384UL), 45056, 192,
               2);

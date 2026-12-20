@@ -4,10 +4,18 @@ const { abs, cos, sin, min, max, hypot, floor, exp, sqrt } = Math;
 const sat = (x) => min(1, max(0, x));
 const threshold = [0, 10, 2, 8, 12, 6, 14, 4, 3, 9, 1, 11, 15, 5, 13, 7];
 const tone = (v, x, y) => floor(v + (threshold[(x & 3) + 4 * (y & 3)] + 0.5) / 16);
-function coast(t) {
+export function surface(x, y, t) {
+  return (
+    sin((y - 184) * 0.055 - t + x * 0.029 + 0.52 * cos(x * 0.054 + t)) +
+    0.33 * sin(y * 0.1 + 2 * t - x * 0.016)
+  );
+}
+export function coast(t, pan = 0) {
+  let shore = false;
   const ink = new Uint8Array(256 * 64),
     pal = new Uint8Array(256);
   const dot = (x, y, c, p) => {
+    if (shore) x += pan;
     if (x < 0 || x >= 256 || y < 0 || y >= 64) return;
     const tile = (y >> 3) * 32 + (x >> 3);
     // Both the island and lighthouse palettes share the same two sky
@@ -99,6 +107,7 @@ function coast(t) {
       y = 55 + ((i * 5 + ((i * i) % 13)) % 9);
     bar(x, y, 1 + ((i * 7) % 9), 1, x > 158 && x < 185 ? 3 : 1, 0);
   }
+  shore = true;
   const bush = (x, y, w, h) => {
     oval(x, y, w, h, 1, 2);
     for (let i = -w; i <= w; i++) {
@@ -110,7 +119,7 @@ function coast(t) {
   };
   for (let i = 0; i < 2; i++) {
     const left = i === 0;
-    for (let j = 0; j < (left ? 76 : 49); j++) {
+    for (let j = -12; j < (left ? 76 : 49); j++) {
       const x = left ? j : 255 - j,
         top = floor(44 + j * (left ? 0.18 : 0.28) + 1.5 * cos(j * 0.16) + sin(j * 0.69));
       const base = 60 - floor((j / 21) ** 2 * 0.23 + sin(j * 0.27) * 0.8 + cos(j * 0.41));
@@ -205,6 +214,7 @@ function coast(t) {
   // A rotating beacon and glints stay in the existing palette tiles.
   const beam = Math.round(39 + 4.4 * cos(t));
   for (let x = 36; x < 44; x++) bar(x, 23, 1, 5, abs(x - beam) < 2 ? 3 : abs(x - beam) < 3 ? 1 : 0, 3);
+  shore = false;
   for (let i = 0; i < 5; i++) {
     const y = 55 + 2 * i;
     bar(Math.round(171 + sin(t * 2 - i * 1.7) * 6), y, 4 + i, 1, 3, 0);
@@ -244,6 +254,8 @@ export function ocean(f) {
       );
       const lace = sat(1 - fold * 2.32);
       l += sat((d - 0.22) * 1.47) * (1.13 * lace + 0.28 * sat(1 - fold * 1.26));
+      const swell = surface(x, y, t);
+      l += sat((d - 0.1) * 2) * (0.33 * swell + 0.96 * sat((swell - 0.84) * 4));
       lum[y * 256 + x] = sat(l / 4) * 4;
     }
   }

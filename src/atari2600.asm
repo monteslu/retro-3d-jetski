@@ -1,5 +1,7 @@
 ; Lower switchable 2 KiB banks are mapped at $1000. Code shared across
 ; switches and the display kernel live in the upper 2 KiB at $1800.
+lap=$84
+air=$83
 gates=$81
 ended=$82
 angle=$80
@@ -89,17 +91,36 @@ Arm
 EndWait
     rts
 Race
+    ldx air
+    beq OnWater
+    dec air
+    dex
+    lda Arc,x
+    sta ty
+OnWater
     ldx gates
+    lda lap
+    cmp #1
+    bne NormalRoute
+    lda #144
+    sec
+    sbc Route,x
+    jmp Target
+NormalRoute
     lda Route,x
+Target
     sta waveX
     lda tick
     and #1
-    bne Music
+    beq EvenRace
+    jmp Music
+EvenRace
     lda keys
     and #$10
     bne Gas
     lda $4c
-    bmi Music
+    bpl Gas
+    jmp Music
 Gas
     inc spin
     lda spin
@@ -110,7 +131,9 @@ Gas
     sta oldy
     lda spin
     cmp #44
-    bcc Music
+    bcs Crossing
+    jmp Music
+Crossing
     lda tx
     sec
     sbc waveX
@@ -118,6 +141,13 @@ Gas
     adc #8
     cmp #33
     bcs Miss
+    cmp #9
+    bcc Edge
+    cmp #24
+    bcs Edge
+    lda #42
+    sta air
+Edge
     inc score
 Miss
     lda #0
@@ -125,7 +155,21 @@ Miss
     inc gates
     lda gates
     cmp #7
-    bcc Music
+    bcs LastGate
+    jmp Music
+LastGate
+    lda score
+    cmp #5
+    bcc Finish
+    inc lap
+    lda lap
+    cmp #3
+    bcs Finish
+    lda #0
+    sta gates
+    sta score
+    jmp Music
+Finish
     inc ended
     lda #68
     sta waveX
@@ -139,6 +183,8 @@ Miss
 Lost
     sta spin
     rts
+Arc
+    .byte 29,28,27,27,26,25,25,24,23,23,22,22,22,21,21,21,21,20,20,20,20,20,20,20,20,20,21,21,21,21,22,22,22,23,23,24,25,25,26,27,27,28,29
 Route
     .byte 72,33,85,118,67,28,95
 Music

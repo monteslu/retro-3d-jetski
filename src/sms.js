@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { riderSprite } from './slalom.js';
 import { palette, bake, tileActor, table } from './water-tiles.js';
 const read = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
 const rgb = [
@@ -51,18 +52,28 @@ export function makeProject(gg = false) {
       );
   // Four stages of two moving points of reflected light.
   if (!gg)
-    for (let i = 0; i < 8; i++)
+    for (let i = 0; i < 4; i++)
       pack(
         Array.from({ length: 64 }, (_, k) => {
           const x = Math.abs((k & 7) - 3),
             y = Math.abs((k >> 3) - 3);
-          const r = [0, 0, 1, 2, 3, 2, 1, 0][i];
+          const r = [0, 1, 3, 1][i];
           if (!r) return 0;
           if ((x === 0 && y <= r) || (y === 0 && x <= r)) return 14;
           return r === 3 && x + y <= 2 ? 7 : 0;
         }),
         496 + i,
       );
+  const rival = riderSprite(3, 14, 16);
+  for (let j = 0; j < 4; j++)
+    pack(
+      Array.from({ length: 64 }, (_, i) => {
+        const x = (i & 7) + (j & 1) * 8 - 1,
+          y = (i >> 3) + (j >> 1) * 8;
+        return x >= 0 && x < 14 ? [0, 12, 15, 14][rival[y * 14 + x]] : 0;
+      }),
+      500 + j,
+    );
   const actors = Buffer.alloc(72 * 32);
   for (let n = 0; n < 12; n++)
     tileActor(((n / 3) | 0) * 2, n % 3, (t, j) => {

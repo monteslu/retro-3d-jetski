@@ -11,8 +11,6 @@ volatile __at (0xffff) u8 page;
 #define YMIN (GEAR?85:88)
 #define YMAX (GEAR?161:183)
 #define BANK page
-#if !GEAR
-#endif
 /*PAD*/
 static const u8 regs[]={6,128,253,255,255,255,255,0,0,0,255};
 static void reg(u8 r,u8 v){ctrl=v;ctrl=128|r;}
@@ -42,6 +40,8 @@ volatile __at (0xc01a) u8 pulse;
 static const u8 shineX[]={165,181,151,176,158,172};
 static const u8 shineY[]={64,111,81,102,91,74};
 #endif
+volatile __at(0xc037) u8 pilot;
+volatile __at(0xc038) u8 gap;
 void main(void){
  u8 i,j;
  __asm di __endasm;
@@ -53,38 +53,42 @@ void main(void){
 #if !GEAR
  dest(0x3600);
  for(i=0;i<8;i++)block((const u8*)0xb600+64*i);
+#endif
  dest(0x3e00);
  for(i=0;i<4;i++)block((const u8*)0xbe00+64*i);
-#endif
  page=2;
  for(j=0;j<2;j++){
   dest(12288+j*2048);
   for(i=0;i<8;i++)block((const u8*)0x8000+64*i);
  }
  sound=0xff;sound=0xdf;reset();pulse=0;
-#if !GEAR
-#endif
  for(;;){
   swim((~joy)&63);page=tick+2;
   compose();
+  if(!lap&&!gate&&!progress){pilot=156;gap=36;}
+  else if(!done){
+    if(pilot<rx*8)pilot++;
+    else if(pilot>rx*8)pilot--;
+    if(dive && !(tick&3) && gap<102)gap++;
+    if(chain>=4 && !(tick&3) && gap)gap--;
+  }
   wait();
   dest(flip?14848:12800);
   for(i=8;i<24;i++)block(screen+i*64);
-#if !GEAR
-#endif
   wait();
   dest(12096);
   for(i=0;i<3;i++)block(craft+step*192+i*64);
   dest(0x3f00);
   for(i=0;i<6;i++)data=y-22+(i>>1)*8;
 #if !GEAR
-  if(!dive){data=y+1;data=y+1;}
-  if(age<8){
+  if(!dive){data=140;data=140;}
+  if(!air && age<8){
     static const u8 arc[]={8,14,18,20,20,17,12,6};
     data=y-arc[age];data=y-arc[age]+3;
   }
   data=shineY[tick>>3];
 #endif
+  if(!done && gap>6)for(i=0;i<4;i++)data=120-(gap>>1)+(i>>1)*8;
   data=208;
   dest(0x3f80);
   for(i=0;i<6;i++){data=x-8+(i&1)*8;data=122+i;}
@@ -93,12 +97,13 @@ void main(void){
     j=176+((tick>>2)%6)*2;
     data=x-8;data=j;data=x;data=j+1;
   }
-  if(age<8){
+  if(!air && age<8){
     j=188+(age>>1);
     data=(x<18?18:x)-10-age;data=j;data=(x>236?236:x)+3+age;data=j;
   }
-  data=shineX[tick>>3];data=240+(tick&7);
+  data=shineX[tick>>3];data=240+(tick&3);
 #endif
+  if(!done && gap>6)for(i=0;i<4;i++){data=pilot-8+(i&1)*8;data=244+i;}
   reg(2,flip?255:253);reg(1,192);
   j=pulse>>3;
   if(!(pulse&7)){tone(128,lead[j],lead[j]?5:15);tone(160,bass[j>>3],6);}

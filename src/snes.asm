@@ -112,6 +112,15 @@ clearvars:
  stz $210e
  stz $210e
 home:
+ lda #$34
+ sta $47
+ lda #$9e
+ sta $48
+ stz $49
+ stz $45
+ stz $46
+ stz $43
+ stz $44
  stz $40
  stz $41
  stz $42
@@ -128,6 +137,7 @@ home:
  stz $04
  jsr splash
 loop:
+ stz $4a
  lda $00
  sta $2f
  lda $01
@@ -136,7 +146,9 @@ loop:
  lda $4219
  sta $05
  and #$10
- bne home
+ beq +
+ jmp home
++
  lda $05
  and #$02
  beq .right
@@ -164,22 +176,43 @@ loop:
  lda $42
  beq .race
  cmp #$02
- bne .same
+ beq +
+ jmp .same
++
  jmp home
 .coast:
  lda $42
- beq .place
+ bne +
+ jmp .place
++
  lda #$02
  sta $42
- bra .same
+ jmp .same
 .race:
+ lda $46
+ cmp #$04
+ bcc .pace
+ lda $03
+ and #$07
+ cmp #$01
+ beq .fast
+.pace:
+ lda $44
+ bne .fast
  lda $03
  and #$01
- bne .place
+ beq .fast
+ jmp .place
+.fast:
+ lda #$01
+ sta $49
+ inc $4a
  inc $06
  lda $06
  cmp #$3c
- bcc .place
+ bcs +
+ jmp .place
++
  lda $00
  sec
  sbc $08
@@ -187,10 +220,19 @@ loop:
  adc #$22
  cmp #$45
  bcs .miss
+ cmp #$12
+ bcc .side
+ cmp #$33
+ bcs .side
+ lda #$38
+ sta $43
+.side:
  inc $41
+ inc $46
  stz $04
  bra .next
 .miss:
+ stz $46
  lda #$80
  sta $04
 .next:
@@ -199,19 +241,35 @@ loop:
  lda $40
  cmp #$0c
  bcc .place
+ lda $41
+ cmp #$09
+ bcc .over
+ inc $45
+ lda $45
+ cmp #$03
+ bcs .over
+ stz $40
+ stz $41
+ bra .place
+.over:
+ stz $43
  inc $42
  lda #$80
  sta $08
  lda #$64
  sta $0a
+ lda $47
+ cmp #$09
+ bcs .loss
  lda $41
  cmp #$09
  lda #$3c
  bcs .result
+.loss:
  lda #$3e
 .result:
  sta $06
- bra .same
+ jmp .same
 .place:
  ldx $40
  rep #$20
@@ -219,13 +277,51 @@ loop:
  and #$00ff
  tax
  sep #$20
+ lda $45
+ cmp #$01
+ bne .regular
  lda route,x
+ eor #$ff
+ inc
+ bra .normal
+.regular:
+ lda route,x
+.normal:
  sta $08
+ rep #$20
  lda $06
- clc
- adc #$57
+ and #$003f
+ tax
+ sep #$20
+ lda depth,x
  sta $0a
 .same:
+ lda $44
+ beq .lift
+ dec $44
+.lift:
+ lda #$95
+ sta $01
+ lda $43
+ beq .sea
+ rep #$20
+ and #$00ff
+ tax
+ sep #$20
+ lda $01
+ sec
+ sbc arc,x
+ sta $01
+ dec $43
+ bne .sea
+ lda $02
+ bne .sea
+ lda $05
+ and #$04
+ beq .sea
+ lda #$18
+ sta $44
+.sea:
  inc $03
  lda $03
  and #$07
@@ -234,6 +330,8 @@ loop:
 .done:
  jsr wake
  jsr draw
+ jsr challenger
+ jsr meter
  jsr blank
  lda $03
  lsr
@@ -282,6 +380,10 @@ loop:
  and #$01
  bne .poll
  jmp loop
+arc:
+ db 0,3,6,9,12,15,17,20,22,24,26,28,30,32,34,35,37,38,39,40,41,42,43,44,44,44,45,45,45,45,45,44,44,44,43,42,41,40,39,38,37,35,34,32,30,28,26,24,22,20,17,15,12,9,6,3,0
+depth:
+ db 79,79,80,80,81,81,82,82,83,83,84,84,85,86,87,87,88,89,90,91,92,92,93,94,95,96,98,99,100,101,102,103,105,106,107,108,110,111,113,114,116,117,119,120,122,123,125,127,128,130,132,134,135,137,139,141,143,145,147,149
 route:
  db $80,$4e,$aa,$7d,$c5,$73,$3e,$86,$bb,$6b,$a5,$55
 map:
@@ -400,7 +502,7 @@ draw:
  clc
  adc #$08
  sta $0204,x
- lda $01
+ lda #$95
  clc
  adc #$06
  sta $0201,x
@@ -502,6 +604,8 @@ wake:
  beq .ready
  dec $29
 .ready:
+ lda $43
+ bne .draw
  lda $04
  bne .draw
  lda $00
@@ -530,7 +634,7 @@ wake:
  lda $01
  sta $26,x
 .draw:
- ldx #$00d0
+ ldx #$0108
  ldy #$0002
 .slot:
  sty $2a
@@ -605,6 +709,166 @@ wake:
  bra .hide
 .done:
  rts
+
+; Gap is measured in depth steps. The gold rider advances nine per
+; sixteen ticks. Current, coasting and landing boosts change who leads.
+challenger:
+ ldx #$00d0
+ lda #$f0
+.hide:
+ sta $0201,x
+ inx
+ inx
+ inx
+ inx
+ cpx #$00e8
+ bcc .hide
+ lda $42
+ beq .racing
+ rts
+.racing:
+ lda $49
+ beq .draw
+ lda $03
+ and #$0f
+ cmp #$09
+ bcc .forward
+ bra .close
+.forward:
+ lda $47
+ cmp #$77
+ bcs .close
+ inc $47
+.close:
+ lda $4a
+ beq .move
+ lda $47
+ beq .move
+ dec $47
+.move:
+ lda $48
+ cmp $08
+ beq .draw
+ bcc .right
+ dec $48
+ bra .draw
+.right:
+ inc $48
+.draw:
+ lda $47
+ cmp #$09
+ bcs .show
+ rts
+.show:
+ lsr
+ sta $4b
+ lda #$80
+ sec
+ sbc $4b
+ sta $4c
+ lda $47
+ lsr
+ lsr
+ lsr
+ lsr
+ lsr
+ sta $4b
+ asl
+ clc
+ adc $4b
+ asl
+ clc
+ adc #$d8
+ sta $4b
+ ldx #$00d0
+.row:
+ lda $48
+ sec
+ sbc #$08
+ sta $0200,x
+ lda $48
+ sta $0204,x
+ lda $4c
+ sta $0201,x
+ sta $0205,x
+ clc
+ adc #$08
+ sta $4c
+ lda $4b
+ sta $0202,x
+ inc
+ sta $0206,x
+ inc
+ sta $4b
+ lda #$30
+ sta $0203,x
+ sta $0207,x
+ rep #$20
+ txa
+ clc
+ adc #$0008
+ tax
+ sep #$20
+ cpx #$00e8
+ bcc .row
+ rts
+
+meter:
+ ldx #$0007
+.loop:
+ lda hudX,x
+ sta $18
+ rep #$20
+ txa
+ asl
+ asl
+ tay
+ sep #$20
+ lda $18
+ sta $02e8,y
+ lda #$09
+ sta $02e9,y
+ lda #$30
+ sta $02eb,y
+ lda hudTile,x
+ cpx #$0004
+ bcc .digit
+ txa
+ sec
+ sbc #$04
+ cmp $46
+ lda #$f5
+ bcs .put
+ inc
+ bra .put
+.digit:
+ cpx #$0001
+ bne .pos
+ lda $45
+ cmp #$03
+ bcc .lap
+ lda #$02
+.lap:
+ clc
+ adc #$f0
+ bra .put
+.pos:
+ cpx #$0003
+ bne .put
+ lda $47
+ cmp #$09
+ lda #$f0
+ bcc .put
+ inc
+.put:
+ sta $02ea,y
+ dex
+ bpl .loop
+ rts
+hudX:
+ db 10,18,228,236,111,119,127,135
+hudTile:
+ db 243,240,244,240,245,245,245,245
 
 UploadTune:
         ldy #$0000
