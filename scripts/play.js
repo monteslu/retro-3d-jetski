@@ -22,12 +22,17 @@ const step = (frames, ...keys) => ({
 const seq = (...steps) => call('input', { op: 'sequence', steps });
 const machine = target(platform);
 // The PAL core sends two horizontal samples per low-resolution pixel.
-// Restore the 320x200 active area for square-pixel media without changing time.
-function correctAmiga(path, video = false) {
-  const filter = video
-    ? 'crop=1920:600:120:54,scale=960:600:flags=neighbor,setsar=1'
-    : 'crop=640:200:40:18,scale=320:200:flags=neighbor,setsar=1';
-  const tmp = resolve('build', video ? 'amiga-video.mp4' : 'amiga-shot.png');
+// Present the 320x200 active picture in its 4:3 display aspect ratio.
+function displayCapture(path, video = false) {
+  if (platform !== 'gb' && platform !== 'amiga') return;
+  // The DMG outputs shade indices. Apply an olive LCD transfer curve
+  // after capture so Game Boy Color retains its own hardware palette.
+  const filter = platform === 'gb'
+    ? 'format=rgb24,lutrgb=r=16+140*val/255:g=46+142*val/255:b=31+34*val/255,format=' + (video ? 'yuv420p' : 'rgb24')
+    : video
+    ? 'crop=1920:600:120:54,scale=960:720:flags=neighbor,setsar=1'
+    : 'crop=640:200:40:18,scale=320:240:flags=neighbor,setsar=1';
+  const tmp = resolve('build', platform + (video ? '-video.mp4' : '-shot.png'));
   execFileSync('ffmpeg', [
     '-loglevel',
     'error',
@@ -61,7 +66,7 @@ function correctAmiga(path, video = false) {
 const shot = async (name) => {
   const path = join(out, name + '.png');
   await call('frame', { op: 'screenshot', path });
-  if (platform === 'amiga') correctAmiga(path);
+  displayCapture(path);
 };
 try {
   await call('loadMedia', {
@@ -128,7 +133,7 @@ try {
         const n = Math.abs(goal - x);
         if (n) route.push(step(n, 'b', goal > x ? 'right' : 'left'));
         if (!win && mark === 126) route.push(step(28), step(66, 'b'));
-        else route.push(step((route.length ? 86 : 104) - n, 'b'));
+        else route.push(step((route.length ? (win ? 88 : 86) : 104) - n, 'b'));
         x = goal;
       }
     }
@@ -162,7 +167,13 @@ try {
       const distance = Math.round(Math.abs(diff) * (nes ? 1 : snes ? 2 : 3));
       const n = nes || snes ? distance : distance / 2;
       const coast = nes ? 0 : Math.floor((duration - n) / 2);
-      if (coast) route.push(step(coast, 'a'));
+      if (snes && win && i > 0 && i < 12) {
+        // Sample just past the line, before the next turn.
+        assert.ok(coast >= 8);
+        route.push(step(8, 'a'));
+        checkpoints.push(route.length);
+        if (coast > 8) route.push(step(coast - 8, 'a'));
+      } else if (coast) route.push(step(coast, 'a'));
       if (n) route.push(step(n, 'a', diff > 0 ? 'right' : 'left'));
       route.push(step(duration - n - coast, 'a'));
       if (nes && win && [0, 3, 7, 10].includes(i % 12)) checkpoints.push(route.length);
@@ -230,6 +241,13 @@ try {
     for (const end of checkpoints) {
       await seq(...route.slice(cursor, end));
       cursor = end;
+      if (platform === 'snes') {
+        const gate = checkpoints.indexOf(end) + 1;
+        const state = await snesState();
+        assert.equal(state[0x40], gate);
+        assert.equal(state[0x43] > 0, gate % 3 === 1, 'SNES launch at gate ' + gate);
+        continue;
+      }
       // swDir at $ab counts down from 32. A scored gate alone is not a launch.
       const jump = await call('memory', {
         op: 'read',
@@ -337,7 +355,7 @@ try {
       path: resolve('downloads/JetSki-' + platform + '.mp4'),
       video: { scale: platform.startsWith('mac') ? 1 : 3, crf: 15, preset: 'veryfast' },
     });
-    if (platform === 'amiga') correctAmiga(v.path, true);
+    displayCapture(v.path, true);
     console.log(v.path, v.duration, v.audio?.peak);
   } else {
     for (const [i, s] of route.entries()) {

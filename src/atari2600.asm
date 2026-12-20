@@ -10,8 +10,6 @@ score=$85
 tick=$87
 oldy=$8a
 face=$8b
-sound=$8c
-note=$8d
 spin=$8e
 speed=$88       ; 0..32, full throttle advances half a course unit per frame
 travel=$89      ; fractional forward distance in 1/64 units
@@ -151,6 +149,9 @@ Race
     tax
     lda SeaLift,x
     sta ty
+    ldx gates
+    lda PlainGate,x
+    bne OnWater
     lda spin
     cmp #38
     bcc OnWater
@@ -265,6 +266,9 @@ Crossing
     bcc Edge
     cmp #29
     bcs Edge
+    ldx gates
+    lda PlainGate,x
+    bne Edge
     lda #42
     sta air
 Edge
@@ -316,24 +320,32 @@ TurnOffset
     .byte 0,11,22,33,44,55,66
 Line
     .byte TURNLINE
+PlainGate
+    .byte 0,1,1,1,0,1,1
 Route
     .byte 72,33,85,118,67,28,95
 Music
+    ; Sixteen eighth notes per tick wrap. The bass answers off the beat.
     lda tick
-    and #31
-    bne Exit
-    lda tick
-    lsr
     lsr
     lsr
     lsr
     lsr
     tax
     lda Song,x
-    sta note
-    lda #13
-    sta sound
-Exit
+    sta $57
+    lda #12
+    sta $55
+    sta $56
+    lda Root,x
+    sta $58
+    lda tick
+    and #15
+    tax
+    lda Pluck,x
+    sta $59
+    lda Pulse,x
+    sta $5a
     rts
     rend
     org $16800
@@ -407,6 +419,20 @@ Dry
     lda spin
     lsr
     lsr
+    cmp #11
+    bcs ResultGlyph
+    lsr
+    ldx gates
+    beq ResultGlyph
+    cpx #4
+    beq ResultGlyph
+    cmp #5
+    bcc PlainSize
+    lda #4
+PlainSize
+    clc
+    adc #6
+ResultGlyph
     tax
     lda #<Ring
     clc
@@ -712,39 +738,19 @@ Tail
     sta $3f
     jsr Logic
 
-    lda #12
-    sta $55
-    ldx sound
-    beq Mute
-    dec sound
-    lda score
-    cmp #7
-    beq Fanfare
-    nop
-    lda note
-    jmp Tone
-Fanfare
-    txa
-    lsr
-    lsr
-    lsr
-    tax
-    lda Song,x
-Tone
-    sta $57
-    lda #6
-    bne Volume
-Mute
-    lda #0
-Volume
-    sta $59
 Overscan
     lda $284
     bne Overscan
     sta WSYNC
     jmp Frame
 Song
-    .byte 23,17,14,11,14,17,19,25
+    .byte 19,15,12,15, 14,11,12,14, 15,12,9,11, 12,14,17,23
+Root
+    .byte 29,29,29,29, 23,23,23,23, 25,25,25,25, 23,23,23,23
+Pluck
+    .byte 4,5,5,4,4,4,3,3,3,2,2,2,2,1,1,0
+Pulse
+    .byte 3,3,2,2,1,1,1,1,2,3,3,2,2,2,1,1
 Bar
     .byte 0,128,192,224,240,248,252,254,255
 ResetState

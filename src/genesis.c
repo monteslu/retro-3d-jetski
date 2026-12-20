@@ -128,7 +128,7 @@ int main(bool hard) {
   int section = 0, bearing = 0;
   int speed = 0, travel = 0, lean = 0, trim = 0;
   static const signed char heave[] = {0,1,2,3,3,2,0,-2,-3,-2,-1,0,1,1,0,-1};
-  DMA_doDma(DMA_VRAM, (void *)(actors + 360160), 0xf000, 64, 2);
+
   u16 lap = 0, chain = 0, air = 0, surge = 0, visible = 0;
   s16 sx0 = 0, sx1 = 0, sx2 = 0, sy0 = 0, sy1 = 0, sy2 = 0;
   u16 life0 = 32, life1 = 32, life2 = 32;
@@ -166,7 +166,7 @@ int main(bool hard) {
         x = 304;
       int wave = heave[((view / 3) + (x >> 5)) & 15];
       y = 160 + wave - ((air * (56 - air)) >> 4) - air / 5;
-      if (!air && age >= 54 && x + 36 >= ax && x <= ax + 36)
+      if (!air && gate % 3 == 0 && age >= 54 && x + 36 >= ax && x <= ax + 36)
         y -= (age - 53) * 2;
       if (surge)
         surge--;
@@ -194,7 +194,7 @@ int main(bool hard) {
           dive = (x + 36 >= post && x <= post + 36) ? 0 : 4;
           if (!dive)
             hits++;
-          if (x + 36 >= post && x <= post + 36)
+          if (!dive && gate % 3 == 0)
             air = 56;
           chain = dive ? 0 : chain + 1;
           gate++;
@@ -236,7 +236,8 @@ int main(bool hard) {
       *p = x + 112;
     }
     u16 band = ay < 139 ? 0 : ay < 167 ? 1 : 2;
-    const u8 *data = actors + 60160UL + (32 * band + (age >> 1)) * 3072UL;
+    const u16 poseId = done ? age >> 1 : (age >> 2) + (gate % 3 ? 15 : 0);
+    const u8 *data = actors + 60160UL + (32 * band + poseId) * 3072UL;
     if (!phase)
       visible = data[2720];
 
@@ -302,13 +303,6 @@ int main(bool hard) {
           continue;
         int ux = 4 + ((dt * (j + 3)) >> 2), uy = (dt * (17 - j - dt)) >> 2;
         sprite(ax - 4 + ((j & 1) ? ux : -ux), ay - 4 - uy, 96);
-      }
-    if (!done)
-      for (int k = 0; k < 4 && num < 77; k++) {
-        const signed char *m = marks + (720 * k + section) * 3;
-        int cx = 156 + (lap == 1 ? -m[0] : m[0]);
-        sprite(cx - m[2], m[1] - 6, 512 + k);
-        sprite(cx + m[2], m[1] - 6, 512 + k);
       }
     sat[num * 4 - 3] = 0;
     music(tick++, surge, air == 55 ? 32 : 0);

@@ -265,6 +265,25 @@ static FAST_DRAW void actor(const unsigned char *img, int w, int h, int x,
   if (size < 2 || x < -size || x > 239 + size || y < 0)
     return;
   int width = (size * (img == jump ? 40 : w) + h / 2) / h;
+#ifdef PLANAR
+  extern const B strips[];
+  extern void stretch(const B *, B *, int, int, int, int, int, int);
+  int slot = img == jump ? 12 : img == mark ? flip * 6 :
+    33 + 6 * (paint == 12 ? 0 : paint == 5 ? 1 : paint == 13 ? 2 : paint == 6 ? 3 : 4);
+  int blocks = (width + 4) >> 3;
+  if (!blocks) blocks = 1;
+  int left = (x + OX - 4 * blocks + 4) >> 3;
+  int skip = left < 0 ? -left : 0;
+  int visible = limit(40 - left, 0, blocks) - skip;
+  int top = y - size, step = (h << 8) / size;
+  int first = top < 0 ? -top : 0;
+  int lines = limit(y, 0, 160) - top - first;
+  if (visible > 0 && lines > 0)
+    stretch(strips + rowOffsets[slot + blocks - 1] + 5 * skip,
+            page + (top + first + OY) * 160 + left + skip,
+            visible - 1, lines - 1, 160 - visible, 5 * blocks, first * step, step);
+  return;
+#endif
   int stepU = ((long)w << 10) / width;
   int stepV = ((long)h << 10) / size;
   int delta = lean ? lean * 256 / size : 0;
@@ -463,7 +482,7 @@ static FAST_DRAW void paintRace(Race *r, int t) {
       px(x + 2 * side, y + 1, 6);
     }
 #ifdef PLANAR
-  drawHero(hero + (r->lean + 12) * 2220L,
+  drawHero(hero + ((r->lean + 12) >> 1) * 2220L,
            page + (OY + water - lift - 37) * 160L + 14);
 #else
   actor(jet, 23, 29, cx, water - lift, 37, r->lean, 14, 0);

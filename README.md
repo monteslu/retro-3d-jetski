@@ -2,7 +2,7 @@
 
 **Three laps, two courses, nineteen systems.** Bank through the S-bends of Breakwater Bay or race five rivals around Crater Atoll. Hit a ramp, straighten out in the air and catch the wake of the rider ahead.
 
-[Watch all 20 builds in 720p](https://github.com/monteslu/retro-3d-jetski/releases/download/v0.1.9/Reef-Rush-20-builds-720p.mp4) · [Download the games](https://github.com/monteslu/retro-3d-jetski/releases/latest/download/Reef-Rush-games.zip)
+[Watch all 20 builds in 720p](https://github.com/monteslu/retro-3d-jetski/releases/download/v0.1.10/Reef-Rush-20-builds-720p.mp4) · [Download the games](https://github.com/monteslu/retro-3d-jetski/releases/latest/download/Reef-Rush-games.zip)
 
 **Built with [romdev](https://romdev.org/)** · [GitHub](https://github.com/monteslu/romdev) · [Discord](https://discord.gg/y7fBeNWBrX)
 
@@ -65,7 +65,7 @@ The [race engine](src/race.h) uses world coordinates, a fixed-point heading, dep
 
 **Try [NES](downloads/JetSki-nes.nes) first.** Hold Up or the primary action button and steer with Left and Right. Launch off the opening ramp, bank left, then swing hard right. Start steering before the apex. If you hold the throttle straight through a bend, the ski will run wide. Release the throttle after the result and press it again to retry.
 
-Sprint is a solo challenge. Clear nine of twelve gates **on each lap**. The second lap mirrors the course. Four consecutive passes increase your speed until you miss. On Atari 2600 the target is five of seven per lap.
+Sprint is a solo challenge. Four of the twelve gates have ramps. Use the open gates to set up your next turn. Clear nine of twelve gates **on each lap**. The second lap mirrors the course. Four consecutive passes increase your speed until you miss. On Atari 2600 the target is five of seven per lap, with ramps at gates one and five.
 
 **Set up the next turn before you land.** The gates move across the racing line. Aim for the chevrons and let go of the steering as you touch down. On the twin-pylon courses, hold the throttle button and Down through the landing spray for extra speed. On NES and Atari 2600, keep the throttle on and level the ski for a smaller bonus.
 
@@ -84,7 +84,7 @@ In Sprint, the [shoreline generator](src/channel.js) bakes the cliffs, sandy edg
 
 Crater Atoll projects the [two banks](src/coast.js) as you steer. The GBA draws two pixels at a time. [Amiga and Mac](src/inlet.h) draw wider columns to fit their rendering budgets. All three use waterline depth to hide distant objects around bends. The computer versions update more slowly than the GBA.
 
-[Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/) inspired the use of precomputed views and shared graphics. Each port adapts the idea to its hardware. SNES runs in **Mode 1**. It selects one of 128 tilemaps built from a shared shoreline dictionary. Genesis also has 128 shoreline maps. Both draw raised ramps by mirroring half of the deck and use the swell under the ski to vary its ride height. Genesis projects guide floats ahead of the ski using tables baked from the course. On machines with bitmap displays, the game selects strips or banks of pixels instead of indexing a hardware tilemap. The controller, gate tests, jump timing and race results run in the game.
+[Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/) inspired the use of precomputed views and shared graphics. Each port adapts the idea to its hardware. SNES runs in **Mode 1**. It selects one of 128 tilemaps built from a shared shoreline dictionary. Genesis also has 128 shoreline maps. Both draw raised ramps by mirroring half of the deck and use the swell under the ski to vary its ride height. On machines with bitmap displays, the game selects strips or banks of pixels instead of indexing a hardware tilemap. The controller, gate tests, jump timing and race results run in the game.
 
 ## Code by system
 
@@ -118,7 +118,7 @@ EasyFlash banks supply separate character sets for the coast and the sea.
 
 [Sprint controls](#sprint) · [Source](src/gbc.asm)
 
-The four-shade version uses tile patterns to separate the rider from the whitecaps.
+The four-shade version uses tile patterns to separate the rider from the whitecaps. Captures use an olive LCD palette. On a DMG the LCD itself determines the colors.
 
 ### NES
 
@@ -136,7 +136,7 @@ A display list interrupt changes banks between the skyline and the water.
 
 [Sprint controls](#sprint) · [Source](src/sms.c)
 
-The 1 MiB cartridge draws the next view into a hidden Mode 4 tilemap. Aim between the striped pylons to launch.
+The 1 MiB cartridge draws the next view into a hidden Mode 4 tilemap. Pass between the striped pylons to score. Aim for a chevron to launch.
 
 ### Game Gear
 
@@ -172,13 +172,13 @@ The HuCard supplies the horizon and water from different banks. Look for the pin
 
 [Crater Atoll controls](#crater-atoll) · [Source](src/amiga.c)
 
-Boot the ADF and use a joystick. The renderer selects one of 24 distant views and projects the nearby cliffs into the four bitplanes. The capture script uses FFmpeg to crop the PAL border and restore the 320×200 playfield from the doubled horizontal samples.
+Boot the ADF and use a joystick. The renderer selects one of 24 distant views and projects the nearby cliffs into the four bitplanes. The renderer draws precomputed sprite rows and resolves the closest cliff before painting each column. The capture script crops the PAL border and presents the 320×200 playfield at 4:3. The Amiga recording averages about six new frames per second.
 
 ### Genesis
 
 [Sprint controls](#sprint) · [Source](src/genesis.c)
 
-Follow the orange floats into the apex. The game uses precomputed spray paths to keep the landing animation on time.
+Look through the striped posts to line up the next bend. The game uses precomputed spray paths to keep the landing animation on time.
 
 ### Super NES
 
@@ -235,11 +235,11 @@ node scripts/gallery.js
 npm test
 ```
 
-The build command accepts any identifier in [systems.json](systems.json). The play script sends inputs through romdev, captures screenshots or a video and shuts down its session. Let a capture finish before rebuilding the same target. Both commands use the same romdev session. The test command checks the circuit geometry, guide positions and SNES background mode, then rebuilds each target in sequence and compares every output byte to the matching download. The course data is already included. Only the optional course import script needs the sibling Cartwheel example checkout.
+The build command accepts any identifier in [systems.json](systems.json). The play script sends inputs through romdev, captures screenshots or a video and shuts down its session. Let a capture finish before rebuilding the same target. Both commands use the same romdev session. The test command checks the circuit geometry, course headings and SNES background mode, then rebuilds each target in sequence and compares every output byte to the matching download. The course data is already included. Only the optional course import script needs the sibling Cartwheel example checkout.
 
 Run `node scripts/previews.js` with FFmpeg and ffprobe installed to regenerate and verify the GIFs from the romdev recordings.
 
-Run `python3 scripts/showcase.py` to assemble the 110-second reel from the recordings in `downloads/`. The script uses FFmpeg with drawtext and the Lato Black and Heavy fonts in `/usr/share/fonts/truetype/lato/`. It keeps the original game speed and audio.
+Run `python3 scripts/showcase.py` to assemble the 99-second reel from the recordings in `downloads/`. The script uses FFmpeg with librsvg and the Lato font family. It keeps the original game speed and crossfades the game soundtracks. The Mac preview player only supports a fixed chime, so the Amiga tune continues across both Macintosh clips in the showcase. The standalone recordings retain their own audio.
 
 ## Replaying the races
 

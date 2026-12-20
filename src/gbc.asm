@@ -113,7 +113,7 @@ ENDC
  ldh [$ff26],a
  ld a,$77
  ldh [$ff24],a
- ld a,$22
+ ld a,$33
  ldh [$ff25],a
 Reset:
  xor a
@@ -303,6 +303,8 @@ Loop:
  add 15
  cp 33
  jr nc,.edge
+ call FlatGate
+ jr nz,.edge
  ld a,14
  ld [$c00d],a
 .edge
@@ -374,6 +376,8 @@ Loop:
  ld a,[$c00d]
  or a
  jr nz,.aloft
+ call FlatGate
+ jr nz,.level
  ld a,[Age]
  cp 21
  jr c,.level
@@ -423,9 +427,23 @@ Loop:
  ld bc,384
  call Copy
  ld a,[SplashSize]
+ or a
+ jr nz,.standard
+ call FlatGate
+ jr z,.standard
+ ld a,[Age]
+ cp 22
+ jr c,.plain
+ ld a,21
+.plain
+ add 26
+ jr .stamp
+.standard
+ ld a,[SplashSize]
  ld b,a
  ld a,[Age]
  add b
+.stamp
  inc a
  ld [$2000],a
  ld hl,$4400
@@ -582,6 +600,16 @@ Splash:
  xor a
  ld [Age],a
  ret
+FlatGate:
+ ld a,[$c00a]
+ ld e,a
+ ld d,0
+ ld hl,Plain
+ add hl,de
+ ld a,[hl]
+ or a
+ ret
+Plain: db 0,1,1,0,1,1,0,1,1,0,1,1
 GateLane:
  ld a,[$c00a]
  ld e,a
@@ -757,21 +785,39 @@ Music:
  ld a,[hl]
  rrca
  rrca
- and 15
+ and 31
  ld e,a
  ld d,0
+ ; Rounded quarter-duty lead over a softer, octave-down pulse.
  ld hl,Melody
  add hl,de
- ld a,$80
+ ld a,$40
  ldh [$ff16],a
- ld a,$62
+ ld a,$51
  ldh [$ff17],a
  ld a,[hl]
  ldh [$ff18],a
- ld a,$87
+ ld a,$86
  ldh [$ff19],a
+ xor a
+ ldh [$ff10],a
+ ld a,$80
+ ldh [$ff11],a
+ ld a,$43
+ ldh [$ff12],a
+ ld hl,Bassline
+ add hl,de
+ ld a,[hl]
+ ldh [$ff13],a
+ ld a,$84
+ ldh [$ff14],a
  ret
-Melody: db 5,56,89,56,33,89,114,89,56,106,130,106,5,33,56,89
+Melody:
+ db 11,114,178,114,67,114,178,214, 178,114,67,11,67,114,67,11
+ db 114,178,214,178,150,114,67,114, 178,114,67,11,67,150,114,67
+Bassline:
+ db 22,22,22,22,22,22,22,22, 134,134,134,134,134,134,134,134
+ db 229,229,229,229,229,229,229,229, 134,134,134,134,134,134,134,134
 WaitVBlank:
  ldh a,[$ff44]
  cp 144

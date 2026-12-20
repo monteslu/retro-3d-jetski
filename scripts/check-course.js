@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { shore } from '../src/coast.js';
 import circuit from '../src/atoll.json' with { type: 'json' };
-import { guides, heading, track } from '../src/bay.js';
+import { heading, track } from '../src/bay.js';
 
 // Check every resolution used by Sprint, including the north crossing.
 // A raw unsigned subtraction here would fling the ski across the screen.
@@ -28,16 +28,10 @@ for (const steps of [16, 24, 32, 48, 60]) {
     assert.equal(delta, [0, -16, 30, -10, 28, 32][i % 6]);
   }
 }
-for (const width of [256, 320]) {
-  for (const [x, y, span] of guides(width).flat()) {
-    assert.ok(Math.abs(x) + span + 4 <= width / 2);
-    assert.ok(y >= 64 && y < 128);
-  }
-}
 const source = readFileSync(new URL('../src/snes.asm', import.meta.url), 'utf8');
 assert.match(source, /lda #\$01\s+sta \$2105/i);
 assert.equal(source.match(/\$2105\b/g)?.length, 1);
-console.log('Sprint geometry, float bounds and SNES Mode 1 passed.');
+console.log('Sprint geometry and SNES Mode 1 passed.');
 
 // The 1 MiB coast atlas sits between the wave frames and reciprocal table.
 const { data, points } = shore();

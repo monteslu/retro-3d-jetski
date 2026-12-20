@@ -110,7 +110,7 @@ reset:
  bne :-
  dex
  bne :-
- lda #$0d
+ lda #$0f
  sta $4015
  lda #0
  tax
@@ -820,21 +820,40 @@ wait:
  rts
 sound:
  lda clock
- and #15
+ and #7
  bne @done
  inc tone
  lda tone
  and #31
  tax
+ ; Pulse 1 is reserved for gate chimes. Let pulse 2 decay between phrases.
  lda notes,x
- beq @done
+ beq @root
+ sta $4006
+ lda #$43
+ sta $4004
+ lda #$08
+ sta $4005
+ lda #$18
+ sta $4007
+@root:
+ txa
+ and #3
+ bne @done
+ txa
+ lsr
+ lsr
+ tax
+ lda roots,x
  sta $400a
  lda #$a5
  sta $4008
  lda #$19
  sta $400b
 @done: rts
-notes: .byte 169,0,126,0,84,0,95,106,126,0,0,142,169,0,0,0
-.byte 190,0,142,0,106,0,126,142,169,0,0,190,213,0,0,0
+; E G A G / D E G, with the response over A minor and G.
+notes: .byte 0,169,142,126,142,0,190,169,142,0,126,142,106,126,142,0
+.byte 169,0,142,126,106,0,126,142,190,169,142,0,169,190,213,0
+roots: .byte 171,171,84,84,251,251,84,171
 .segment "VECTORS"
 .word reset,reset,reset

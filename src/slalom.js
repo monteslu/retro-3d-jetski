@@ -66,6 +66,10 @@ export function riderSprite(n, w, h) {
 }
 // Paired pylons expand in perspective. Last two poses are the results.
 export function ring(x, y, n, ratio = 1) {
+  if (n >= 14) return gatePixel(x, y, n, ratio);
+  return gatePixel(x, y, Math.round((n % 7) * 13 / 6), ratio, n < 7);
+}
+export function gatePixel(x, y, n, ratio = 1, ramp = true) {
   y *= ratio;
   n = Math.round(n);
   if (n === 15) return Math.abs(Math.abs(x) - Math.abs(y)) <= 2 && Math.abs(x) < 13 ? 3 : 0;
@@ -80,7 +84,7 @@ export function ring(x, y, n, ratio = 1) {
     dy = y / k;
   // Floating kicker. The rails spread toward the camera, framing a white chevron.
   const u = Math.abs(x) / k;
-  if (dy >= -11 && dy <= 8 && u < 19 + dy * 0.36)
+  if (ramp && dy >= -11 && dy <= 8 && u < 19 + dy * 0.36)
     return dy < -9 ||
       dy > 6 ||
       u > 17 + dy * 0.36 ||

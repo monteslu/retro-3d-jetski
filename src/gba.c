@@ -38,8 +38,9 @@ static void music(int t, int pickup, int hop) {
       REG_SND2FREQ = 0x8000 | notes[tune[k]];
     }
     if (!(k & 3)) {
-      REG_SND3CNT = 0x4070;
-      REG_SND3FREQ = 0xc000 | bass[k >> 2];
+      // Sustain the bass across the lead rests, at half volume.
+      REG_SND3CNT = 0x4000;
+      REG_SND3FREQ = 0x8000 | bass[k >> 2];
     }
     if ((k & 3) == 2) {
       REG_SND1SWEEP = 0;

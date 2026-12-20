@@ -154,6 +154,9 @@ slideSki:
  ; Lift the bow as the hull reaches the sloping deck.
  lda swDir
  bne noLip
+ ldx gate
+ lda gatePose,x
+ bne noLip
  lda swAge
  cmp #224
  bcc noLip
@@ -251,7 +254,11 @@ cruise:
  cmp #14
  bcc :+
  lda #13
-: sta swell
+: lsr
+ ldx gate
+ clc
+ adc gatePose,x
+ sta swell
  jsr turnView
 stop:
  rts
@@ -267,6 +274,9 @@ cross:
  bcc :+
  cmp #38
  bcs :+
+ ldx gate
+ lda gatePose,x
+ bne :+
  lda #32
  sta swDir
 : inc hits
@@ -307,9 +317,10 @@ nextPost:
 : lda course,x
 placePost:
  sta ringX
+ lda gatePose,x
+ sta swell
  lda #0
  sta swAge
- sta swell
  lda #69
  sta ringY
  rts
@@ -328,6 +339,7 @@ finish:
  lda #15
 : sta swell
  rts
+gatePose: .byte 0,7,7,0,7,7,0,7,7,0,7,7
 jumpArc: .byte 0,0,0,0,3,7,11,15,18,21,24,26,28,30,31,32,33,33,33,32,31,30,28,26,24,21,18,15,15,13,11,9,7
 approach: .byte 69,70,71,72,73,74,75,76,77,79,81,83,85,87,89,91,93,95,97,99,102,105,108,111,114,117,120,124,128,132,136,140
 splashPose: .byte 5,4,2,1

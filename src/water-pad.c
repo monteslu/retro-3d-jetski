@@ -33,6 +33,7 @@ void reset(void){
  rx=16;ry=10;age=0;
 }
 static const signed char lanes[12]={0,-2,1,2,0,-1,1,2,-1,-2,0,1};
+static const u8 flat[13]={0,1,1,0,1,1,0,1,1,0,1,1,0};
 void swim(u8 pad){
  u8 gas=pad&49, prev=progress;
  if(done){
@@ -45,7 +46,7 @@ void swim(u8 pad){
  else if(lean)lean+=lean<0?1:-1;
  if(lean){int pos=x+lean;x=pos<XMIN?XMIN:pos>XMAX?XMAX:pos;face=lean<0?3:1;}
  y=139+heave[(tick+(x>>4))&15]-arc[air];
- if(!air && progress>41 && x+20>=128+8*lane && x<=148+8*lane)y-=progress-41;
+ if(!flat[gate] && !air && progress>41 && x+20>=128+8*lane && x<=148+8*lane)y-=progress-41;
  if(splash)splash--;
  if(air&&!--air)splash=10;
  if(gas){if(velocity<12)velocity++;}
@@ -68,7 +69,7 @@ void swim(u8 pad){
    u8 target=130+8*lane;
    dive=(x+22<target||x>target+22);
    if(!dive){score++;chain++;}else chain=0;
-   if(x+21>=target && x<=target+21)air=26;
+   if(!flat[gate] && x+21>=target && x<=target+21)air=26;
    progress=0;gate++;
    if(gate==12 && score>=9 && lap<2){gate=score=0;lap++;}
    if(gate>=12){done=1;surface=1;age=score<9;rx=16;ry=11;}
@@ -90,7 +91,7 @@ void compose(void){
  __builtin_memcpy(screen+384*BPP,(const u8*)(0x8000+384*BPP),384*BPP);
  BANK=azimuth+BPP;
  __builtin_memcpy(screen+256*BPP,(const u8*)(0x8000+256*BPP),128*BPP);
- BANK=age+BPP+(surface?24:0);
+ BANK=BPP+(surface?age+24:flat[gate]?26+(age>21?21:age):age);
 #endif
  // Patch a translated list of water tiles. X is biased by 16, Y by 8.
  // Keeping the inner loop in registers fits the largest splash in one
@@ -196,7 +197,7 @@ static void prepare(void){
 static void compose(void){
  u8 slot=3;
  if(age<(surface?32:24)){
-   sx=rx; sy=ry; BANK=age+2+(surface?24:0);
+   sx=rx; sy=ry; BANK=2+(surface?age+24:flat[gate]?26+(age>21?21:age):age);
    patch();
  }
  do{

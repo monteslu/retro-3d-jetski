@@ -1,7 +1,7 @@
 import { quantize } from './ridge-tiles.js';
 import { sea, palette } from './sea.js';
 import { channel } from './channel.js';
-import { riderSprite, ring, landingSprite } from './slalom.js';
+import { riderSprite, gatePixel, landingSprite } from './slalom.js';
 export { palette };
 // Common ocean codec for the handhelds, Mode 4 and SCREEN 2.
 // Fixed sky, dictionary-coded wave sequence and a separate set of
@@ -51,7 +51,7 @@ function ringStages(count, small) {
   const all = [],
     stages = [];
   for (let f = 0; f < 48; f++) {
-    const phase = f === 24 ? 14 : f === 25 ? 15 : Math.min(13, Math.floor(f * 0.6));
+    const phase = f >= 26 ? Math.round((f - 26) * 13 / 21) : f === 24 ? 14 : f === 25 ? 15 : Math.min(13, Math.floor(f * 0.6));
     const patches = [];
     for (let y = -7; y <= 7; y++)
       for (let x = -14; x <= 14; x++) {
@@ -59,7 +59,7 @@ function ringStages(count, small) {
         const tile = Uint8Array.from({ length: 64 }, (_, j) => {
           const dx = x * 8 + (j & 7) - 3.5,
             dy = (y * 8 + (j >> 3) - 3.5) * 2;
-          const c = ring(dx * (small ? 0.78 : 0.51), dy * 0.57, phase);
+          const c = gatePixel(dx * (small ? 0.78 : 0.51), dy * 0.57, phase, 1, f < 24);
           if (c) active = true;
           return c === 3 ? 9 : c === 2 ? 1 : 5;
         });

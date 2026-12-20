@@ -1,5 +1,5 @@
 import { panorama } from './channel.js';
-import { track, guides, floatTile } from './bay.js';
+import { track } from './bay.js';
 import { source } from './common.js';
 import { meter, deck, model } from './sprint.js';
 import { colors, waves, crest, wake, stroke } from './genesis-bay.js';
@@ -17,8 +17,7 @@ export function makeProject() {
   const { dict, map } = panorama(128, 320, 40),
     course = track(60);
   const world = Buffer.alloc(54 * 32768),
-    actors = Buffer.alloc(60160 + 3 * 32 * 3072 + 4096 + 992 + 128);
-  for (let k = 0; k < 4; k++) store(actors, 360160 + 32 * k, floatTile(k));
+    actors = Buffer.alloc(60160 + 3 * 32 * 3072 + 4096 + 992);
   map.copy(world, 48 * 32768);
   dict.forEach((p, j) => store(actors, 128 + j * 32, p));
   colors.forEach((v, i) =>
@@ -84,7 +83,7 @@ export function makeProject() {
                   deck(
                     (block * 32 + col * 8 + (j & 7)) * 0.9,
                     row * 24 + sub * 8 + (j >> 3) - 24,
-                    i * 2 + 1,
+                    i >= 30 ? i * 2 : Math.round((i % 15) * 59 / 14), i < 15,
                   ),
                 ),
               );
@@ -105,8 +104,6 @@ export function makeProject() {
       'main.c':
         'static const signed char foam[]={' +
         spray +
-        '}, marks[]={' +
-        guides(320).flat(2) +
         '};\n' +
         'static const signed char bearings[]={' +
         course.direction.map((_, i) => Math.floor((i * 128) / 720)) +

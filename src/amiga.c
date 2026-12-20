@@ -54,7 +54,7 @@ extern void expand(const B *, B *, int);
 static inline void dot(int x, int y, int c) {
   if ((unsigned)x >= 320)
     return;
-  B *dst = page + (L)y * 160 + (x >> 3);
+  B *dst = page + y * 160 + (x >> 3);
   B mask = 128 >> (x & 7);
   const B *inks = stamp + ((x & 7) << 6) + (c << 2);
   B keep = ~mask;
@@ -70,13 +70,13 @@ int main(void) {
   init();
   Race swimmer;
   reset(&swimmer);
-  int frame = 0;
+  int frame = 0, beat = 0;
   for (;;) {
     U joy = REG(12);
     int fire = !(*(volatile B *)0xbfe001 & 128);
     int left = !!(joy & 512), right = !!(joy & 2), up = left ^ !!(joy & 256),
         down = right ^ !!(joy & 1);
-    int t = frame;
+    int t = beat++;
     page = (B *)((frame & 1) ? 0x20000L : 0x10000L);
     int sector = (((swimmer.heading - 13) & 255) * 24) >> 8;
     expand(maps + (L)sector * 2000, page, 0);
@@ -84,9 +84,10 @@ int main(void) {
     if (!(t & 3))
       REG(0xa6) = melody[(t >> 2) & 15];
     REG(0xa8) = 14 - (t & 3) * 3;
-    REG(0xb8) = fire ? 10 : 0;
-    REG(0xb6) = 620 + (t & 7) * 22;
-    for (int j = 0; j < 5; j++)
+    static const U roots[] = {1064, 796, 894, 948};
+    REG(0xb8) = (fire ? 12 : 9) - (t & 3) * 2;
+    REG(0xb6) = roots[(t >> 4) & 3];
+    for (int j = 0; j < 4; j++)
       run(&swimmer, right - left, fire || up, down, fire);
     inlet(&swimmer, banks);
     paintRace(&swimmer, frame);

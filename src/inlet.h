@@ -1,6 +1,11 @@
 static void inlet(Race *r, const B *texture) {
   for (int i = 0; i < 40; i++)
     coastDepth[i] = 0;
+#ifdef PLANAR
+  // Resolve the nearest bank before spending cycles drawing its column.
+  B strips[40], heights[40];
+  U steps[40];
+#endif
   for (int side = 0; side < 2; side++) {
     int prev = 0, py = 0, ph = 0, valid = 0;
     for (int n = -1; n <= 19; n++) {
@@ -24,10 +29,15 @@ static void inlet(Race *r, const B *texture) {
           int bottom = 45 + y + (j - x) * (py - y) / (prev - x);
           if (bottom >= 157 || bottom <= coastDepth[j])
             continue;
+#ifndef PLANAR
           coastDepth[j] = bottom;
+#endif
           int height = h + (j - x) * (ph - h) / (prev - x);
           if (height < 1)
             continue;
+#ifdef PLANAR
+          coastDepth[j] = bottom;
+#endif
           int step = 16384 / height;
           if (height > bottom + OY + 1)
             height = bottom + OY + 1;
@@ -37,10 +47,11 @@ static void inlet(Race *r, const B *texture) {
           int bank = p[2] < 54 ? 0 : p[2] < 96 ? 16 : p[2] < 145 ? 32 : 48;
           int key = bank + (strip & 15);
 #if defined(PLANAR)
-          B *out = page + 160L * (bottom + OY) + j;
-          const B *a = texture + key * 256;
-          out[160] = out[200] = out[240] = out[280] = 255;
-#elif MONO
+          strips[j] = key;
+          heights[j] = height;
+          steps[j] = step;
+#else
+#if MONO
           B *out = back + 160L * (bottom + OY) + 2 * j;
           const B *a = texture + key * 256;
           *(U *)(out + 160) = *(U *)(out + 240) = 0;
@@ -50,14 +61,7 @@ static void inlet(Race *r, const B *texture) {
           *(L *)(out + 320) = *(L *)(out + 324) = 0x09090909;
 #endif
           for (int k = 0, t = 0; k < height; k++, t += step) {
-#if defined(PLANAR)
-            const B *src = a + ((t >> 6) & 252);
-            out[0] = src[0];
-            out[40] = src[1];
-            out[80] = src[2];
-            out[120] = src[3];
-            out -= 160;
-#elif MONO
+#if MONO
             const U *src = (const U *)(a + ((t >> 6) & 252));
             *(U *)out = src[0];
             *(U *)(out + 80) = src[1];
@@ -69,6 +73,7 @@ static void inlet(Race *r, const B *texture) {
             out -= 320;
 #endif
           }
+#endif
         }
       }
       valid = 1;
@@ -77,4 +82,13 @@ static void inlet(Race *r, const B *texture) {
       ph = h;
     }
   }
+#ifdef PLANAR
+  extern void cliff(const B *, B *, int, int);
+  for (int j = 0; j < 40; j++) {
+    if (!coastDepth[j]) continue;
+    B *out = page + 160 * (coastDepth[j] + OY) + j;
+    out[160] = out[200] = out[240] = out[280] = 255;
+    cliff(texture + strips[j] * 256, out, heights[j] - 1, steps[j]);
+  }
+#endif
 }
