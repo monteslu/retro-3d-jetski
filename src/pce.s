@@ -89,7 +89,7 @@ loop:
  sta buttons
 : jsr tick
  lda swTime
- and #3
+ and #1
  bne :+
  inc yaw
  lda yaw

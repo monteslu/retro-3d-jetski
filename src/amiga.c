@@ -48,29 +48,20 @@ static void init(void) {
   }
   REG(0x96) = 0x8243;
 }
-extern const B actors[], maps[];
+extern void drawHero(const B *, B *);
+extern const B hero[], maps[], stamp[];
 extern void expand(const B *, B *, int);
 static inline void dot(int x, int y, int c) {
   if ((unsigned)x >= 320)
     return;
   B *dst = page + (L)y * 160 + (x >> 3);
   B mask = 128 >> (x & 7);
-  if (c & 1)
-    dst[0] |= mask;
-  else
-    dst[0] &= ~mask;
-  if (c & 2)
-    dst[40] |= mask;
-  else
-    dst[40] &= ~mask;
-  if (c & 4)
-    dst[80] |= mask;
-  else
-    dst[80] &= ~mask;
-  if (c & 8)
-    dst[120] |= mask;
-  else
-    dst[120] &= ~mask;
+  const B *inks = stamp + ((x & 7) << 6) + (c << 2);
+  B keep = ~mask;
+  dst[0] = (dst[0] & keep) | inks[0];
+  dst[40] = (dst[40] & keep) | inks[1];
+  dst[80] = (dst[80] & keep) | inks[2];
+  dst[120] = (dst[120] & keep) | inks[3];
 }
 #define OX 40
 #define OY 11
@@ -95,7 +86,7 @@ int main(void) {
     REG(0xa8) = 14 - (t & 3) * 3;
     REG(0xb8) = fire ? 10 : 0;
     REG(0xb6) = 620 + (t & 7) * 22;
-    for (int j = 0; j < 12; j++)
+    for (int j = 0; j < 5; j++)
       run(&swimmer, right - left, fire || up, down, fire);
     paintRace(&swimmer, frame);
     sync();

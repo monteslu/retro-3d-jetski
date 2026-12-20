@@ -32,3 +32,31 @@ expand:
 .globl maps
 maps: .incbin "maps.bin"
 atlas: .incbin "atlas.bin"
+.globl stamp
+stamp: .incbin "stamp.bin"
+.globl hero
+hero: .incbin "hero.bin"
+.text
+.globl drawHero
+drawHero:
+ movea.l 4(%sp),%a0
+ movea.l 8(%sp),%a1
+ movem.l %d2-%d4,-(%sp)
+ moveq #36,%d4
+1:
+ movem.l (%a0)+,%d0-%d2
+ .set offset,0
+ .rept 4
+ .irp mask,%d0,%d1,%d2
+ move.l offset(%a1),%d3
+ and.l \mask,%d3
+ or.l (%a0)+,%d3
+ move.l %d3,offset(%a1)
+ .set offset,offset+4
+ .endr
+ .set offset,offset+28
+ .endr
+ lea 160(%a1),%a1
+ dbra %d4,1b
+ movem.l (%sp)+,%d2-%d4
+ rts

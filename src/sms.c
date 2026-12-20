@@ -40,8 +40,6 @@ volatile __at (0xc01a) u8 pulse;
 static const u8 shineX[]={165,181,151,176,158,172};
 static const u8 shineY[]={64,111,81,102,91,74};
 #endif
-volatile __at(0xc037) u8 pilot;
-volatile __at(0xc038) u8 gap;
 void main(void){
  u8 i,j;
  __asm di __endasm;
@@ -65,13 +63,6 @@ void main(void){
  for(;;){
   swim((~joy)&63);page=tick+2;
   compose();
-  if(!lap&&!gate&&!progress){pilot=156;gap=36;}
-  else if(!done){
-    if(pilot<rx*8)pilot++;
-    else if(pilot>rx*8)pilot--;
-    if(dive && !(tick&3) && gap<102)gap++;
-    if(chain>=4 && !(tick&3) && gap)gap--;
-  }
   wait();
   page=azimuth+2;
   dest(flip?14336:12288);
@@ -90,7 +81,7 @@ void main(void){
   }
   data=shineY[tick>>3];
 #endif
-  if(!done && gap>6)for(i=0;i<4;i++)data=120-(gap>>1)+(i>>1)*8;
+
   data=208;
   dest(0x3f80);
   for(i=0;i<6;i++){data=x-8+(i&1)*8;data=122+i;}
@@ -105,7 +96,7 @@ void main(void){
   }
   data=shineX[tick>>3];data=240+(tick&3);
 #endif
-  if(!done && gap>6)for(i=0;i<4;i++){data=pilot-8+(i&1)*8;data=244+i;}
+
   reg(2,flip?255:253);reg(1,192);
   j=pulse>>3;
   if(!(pulse&7)){tone(128,lead[j],lead[j]?5:15);tone(160,bass[j>>3],6);}

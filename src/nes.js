@@ -63,18 +63,18 @@ export function makeProject() {
     for (let j = 0; j < 12; j++)
       put(n * 12 + j, (x, y) => b[(((j / 3) | 0) * 8 + y) * 24 + (j % 3) * 8 + x]);
     // A full-width dock and the pylons occupy separate tiles in the same bank.
-    for (let j = 0; j < 18; j++)
-      put((4 + (n >> 1)) * 64 + 16 + (n & 1) * 18 + j, (x, y) => {
+    for (let j = 0; j < 24; j++)
+      put((4 + (n >> 1)) * 64 + 16 + (n & 1) * 24 + j, (x, y) => {
         let k = 0.23 + 0.77 * (Math.min(13, n) / 13) ** 1.6;
-        const u = Math.abs(x + (j % 6) * 8 - 23.5) / k,
-          v = (y + Math.floor(j / 6) * 8 - 11.5) / k;
-        const edge = 19.5 + v * 0.4;
+        const u = Math.abs(x + (j % 8) * 8 - 31.5) / k,
+          v = (y + Math.floor(j / 8) * 8 - 11.5) / k;
+        const edge = 28 + v * 0.34;
         if (Math.abs(v) > 11.5 || u > edge) return 0;
         if (v > 9 || v < -10 || u > edge - 1) return 1;
         if (u > edge - 4) return Math.floor((v + 12) / 4) & 1 ? 1 : 3;
         if (v > 7 || v < -8) return 3;
         if (u > edge - 5.7) return 1;
-        return Math.abs(v + 5 - u * 0.58) < 2.1 || Math.abs(v - 2 - u * 0.58) < 1.7 ? 3 : 2;
+        return Math.abs(v + 5 - u * 0.37) < 2.1 || Math.abs(v - 2 - u * 0.37) < 1.7 ? 3 : 2;
       });
     const h = 5 + n * 1.65;
     for (let j = 0; j < 8; j++)
@@ -86,18 +86,6 @@ export function makeProject() {
       });
   }
   // Small paired leading beacons and foam spray below the transom.
-  // Eight perspective sizes for the blue pace rider.
-  for (let i = 0; i < 8; i++) {
-    const w = 9 + i,
-      h = 10 + 2 * i,
-      pic = riderSprite(3, w, h);
-    for (let j = 0; j < 6; j++)
-      put((i < 5 ? 96 + i * 6 : 224 + (i - 5) * 6) + j, (x, y) => {
-        let u = x + 8 * (j % 2) - ((16 - w) >> 1),
-          v = y + 8 * (j >> 1) - 24 + h;
-        return u >= 0 && u < w && v >= 0 ? pic[v * w + u] : 0;
-      });
-  }
   put(223, (x, y) => ((x - 3.5) ** 2 + (y - 3) ** 2 * 5 < 18 ? 1 : 0));
   put(214, (x, y) => (x < 1 || x > 6 || Math.abs(x - 3.5) > 1.5 + y / 4 ? 0 : y === 1 || y === 5 ? 3 : 2));
   for (let n = 0; n < 8; n++)

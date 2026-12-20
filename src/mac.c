@@ -74,7 +74,7 @@ void main(void) {
       *out++ = *p++;
       *out++ = *p++;
     }
-    for (int i = 0; i < 6; i++)
+    for (int i = 0; i < 3; i++)
       run(&player, !!(pad & 16) - !!(pad & 8), dive || (pad & 64), pad & 32,
           dive);
     paintRace(&player, frame++);
@@ -96,7 +96,7 @@ void main(void) {
 #endif
     if (++a == N)
       a = 0;
-    while (ticks() - t < 4) {
+    while (ticks() - t < 2) {
     }
   }
 }

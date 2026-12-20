@@ -168,9 +168,9 @@ cross:
  adc #21
  cmp #43
  bcs miss
- cmp #13
+ cmp #5
  bcc :+
- cmp #30
+ cmp #38
  bcs :+
  lda power
  cmp #4

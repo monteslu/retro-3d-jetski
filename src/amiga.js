@@ -1,8 +1,26 @@
+import { rider } from './art.js';
 import { horizonView } from './bay.js';
 import { engine, source } from './common.js';
 import { sea, palette } from './sea.js';
 import { quantize } from './amiga-tiles.js';
 export function makeProject() {
+  // Pre-shift each lean pose into interleaved keep masks and four planes.
+  const hero = Buffer.alloc(25 * 37 * 60);
+  for (let lean = -12; lean <= 12; lean++)
+    for (let y = 0; y < 37; y++) {
+      const base = ((lean + 12) * 37 + y) * 60;
+      hero.fill(255, base, base + 12);
+      const row = rider[Math.floor((y * 29) / 37)];
+      for (let x = 0; x < 29; x++) {
+        const c = parseInt(row[Math.floor((x * 23) / 29)], 16);
+        if (Number.isNaN(c)) continue;
+        const px = 48 + Math.trunc(lean / 2) - 14 + x + Math.floor((lean * (37 - y)) / 37);
+        const off = base + (px >> 3),
+          bit = 128 >> (px & 7);
+        hero[off] &= ~bit;
+        for (let plane = 0; plane < 4; plane++) if (c & (1 << plane)) hero[off + (plane + 1) * 12] |= bit;
+      }
+    }
   const tiles = [],
     sky = [];
   for (let i = 0; i < 24; i++) {
@@ -40,6 +58,13 @@ export function makeProject() {
     language: 'c',
     ext: 'adf',
     sources: { 'main.c': code, 'assets.s': source('amiga.s') },
-    files: { 'maps.bin': maps, 'atlas.bin': atlas },
+    files: {
+      'hero.bin': hero,
+      'maps.bin': maps,
+      'atlas.bin': atlas,
+      'stamp.bin': Buffer.from(
+        Array.from({ length: 512 }, (_, n) => ((n >> 2) & (1 << (n & 3)) ? 128 >> (n >> 6) : 0)),
+      ),
+    },
   };
 }

@@ -3,8 +3,7 @@
 static volatile unsigned ticks;
 static void blank(void) { ticks++; }
 static u16 *screen;
-static __attribute__((section(".iwram"), long_call)) void dot(int x, int y,
-                                                              u16 c) {
+static inline __attribute__((always_inline)) void dot(int x, int y, u16 c) {
   if ((unsigned)x >= 240 || (unsigned)y >= 160)
     return;
   u16 *p = screen + y * 120 + (x >> 1);
@@ -62,6 +61,12 @@ static void music(int t, int pickup, int hop) {
 }
 #define OX 0
 #define OY 0
+#define PACKED_VIDEO
+#define FAST_DRAW __attribute__((section(".iwram"), long_call))
+#define POWER_HEIGHT 5
+#define SPRAY_COUNT 44
+#define WAKE_STEP 2
+#define MAP_STEP 3
 // GAME
 int main(void) {
   irq_init(NULL);
@@ -70,7 +75,7 @@ int main(void) {
   for (int i = 0; i < 256; i++)
     pal_bg_mem[i] = ((const u16 *)0x08010000)[i];
   REG_DISPCNT = 0x404;
-  Race race;
+  static Race race;
   reset(&race);
   int page = 1, t = 0, dt = 2, previous = 0;
   for (;;) {
@@ -82,9 +87,10 @@ int main(void) {
     previous = k;
     music(t, race.notice == 25 ? 12 : 0, race.air == 31);
     screen = (u16 *)(0x06000000 + page * 0xa000);
-    REG_DMA3SAD = 0x08020000 + ((race.time ? race.phase : t * 2) & 255) * 38400;
-    REG_DMA3DAD = (unsigned)screen;
-    REG_DMA3CNT = 0x84000000 | 9600;
+    REG_DMA3SAD = 0x08020000 +
+                  ((race.time ? race.phase : t * 2) & 255) * 38400 + 45 * 240;
+    REG_DMA3DAD = (unsigned)(screen + 45 * 120);
+    REG_DMA3CNT = 0x84000000 | 6900;
     int offset = ((race.heading - 13) * 4) & 1023;
     for (int row = 0; row < 45; row++) {
       REG_DMA3SAD = 0x08011000 + row * 1280 + offset;

@@ -116,7 +116,7 @@ loop:
 : lda tick
  sec
  sbc last
- cmp #4
+ cmp #2
  bcc :-
  lda tick
  sta last

@@ -59,13 +59,13 @@ The [race engine](src/race.h) uses world coordinates, a fixed-point heading, dep
 
 **Try [NES](downloads/JetSki-nes.nes) first.** Hold Up or the primary action button and steer with Left and Right. Launch off the opening ramp, bank left, then swing hard right. Start steering before the apex. If you hold the throttle straight through a bend, the ski will run wide. Release the throttle after the result and press it again to retry.
 
-Clear nine of twelve gates **on each lap**. The second lap mirrors the course. Four consecutive passes increase your speed until you miss. On Atari 2600 the target is five of seven per lap and the throttle has one speed.
+Sprint is a solo challenge. Clear nine of twelve gates **on each lap**. The second lap mirrors the course. Four consecutive passes increase your speed until you miss. On Atari 2600 the target is five of seven per lap and the throttle has one speed.
 
 | Builds | Race details |
 | --- | --- |
-| NES | Beat the blue pace rider and qualify on all three laps. The left counter tracks passes toward nine. Follow the arrows past the single buoys, leaving yellow on your left and red on your right. Four wide ramps per lap launch the ski. The small buoys preview the next turn. MMC5 combines 96 shoreline views with 12 ocean phases. The hull samples the same wave function as the water art. |
-| SNES and Genesis | Finish ahead of the gold rider and qualify each lap. L shows the lap, P shows position and the four segments show power. Watch the lines of orange floats for the next bend. Center the steering and hold Down with the throttle button at touchdown for a burst of speed. |
-| Game Boy, Game Boy Color, Master System and Game Gear | A pace rider pulls ahead when you miss and falls back when you build a streak. Gate counts decide the result. |
+| NES | The left counter tracks passes toward nine. Follow the arrows past the single buoys, leaving yellow on your left and red on your right. Four wide ramps per lap launch the ski. The small buoys preview the next turn. MMC5 combines 96 shoreline views with 12 ocean phases. The hull samples the same wave function as the water art. |
+| SNES and Genesis | L shows the lap. The right counter fills to 9/9 as you clear gates. The four segments show power. Watch the lines of orange floats for the next bend. Center the steering and hold Down with the throttle button at touchdown for a burst of speed. |
+| Game Boy, Game Boy Color, Master System and Game Gear | Chain clean passes to build speed and line up for the wider ramps. Gate counts decide the result. |
 | Other Sprint builds | Solo gate challenge with jumps and a mirrored second lap. |
 
 ## How the turns work
@@ -158,7 +158,7 @@ The HuCard supplies the horizon and water from different banks. Look for the pin
 
 [Crater Atoll controls](#crater-atoll) · [Source](src/amiga.c)
 
-Boot the ADF and use a joystick. The renderer selects one of 24 shoreline views.
+Boot the ADF and use a joystick. The renderer selects one of 24 shoreline views. The capture script uses FFmpeg to crop the PAL border and restore the 320×200 playfield from the doubled horizontal samples.
 
 ### Genesis
 
@@ -194,7 +194,9 @@ The blitter assembles the ocean and shoreline on the hidden page before flipping
 
 [Crater Atoll controls](#crater-atoll) · [Source](src/gba.c)
 
-Tap B after five clean passes. Watch the minimap for the next turn as you come down from a ramp.
+Tap B after five clean passes. Watch the minimap for the next turn as you come down from a ramp. The [recording](downloads/JetSki-gba.mp4?raw=1) shows a jump around ten seconds in.
+
+The renderer transfers the water below the horizon with DMA, then scrolls the skyline according to your heading. The drawing code runs in fast internal RAM and writes adjacent opaque sprite pixels in pairs. The spray follows the hull through turns and flares on landing.
 
 ## Build with romdev
 
@@ -212,10 +214,10 @@ node scripts/gallery.js
 npm test
 ```
 
-The build command accepts any identifier in [systems.json](systems.json). The play script sends inputs through romdev, captures screenshots or a video and shuts down its session. The test command checks the circuit geometry, guide positions and SNES background mode, then rebuilds each target in sequence and compares every output byte to the matching download. The course data is already included. Only the optional course import script needs the sibling Cartwheel example checkout.
+The build command accepts any identifier in [systems.json](systems.json). The play script sends inputs through romdev, captures screenshots or a video and shuts down its session. Let a capture finish before rebuilding the same target. Both commands use the same romdev session. The test command checks the circuit geometry, guide positions and SNES background mode, then rebuilds each target in sequence and compares every output byte to the matching download. The course data is already included. Only the optional course import script needs the sibling Cartwheel example checkout.
 
 Run `node scripts/previews.js` with FFmpeg installed to regenerate the GIFs from the romdev recordings.
 
 ## Replaying the races
 
-The four `--win` routes use only timed controller inputs. The GBA replay steers for the buoy line and pulses turbo. Compare [first place](screenshots/gba/win.png) with [throttle and turbo alone](screenshots/gba/turbo.png). The other winning runs finish ahead of the pace rider on [NES](screenshots/nes/win.png), [SNES](screenshots/snes/win.png) and [Genesis](screenshots/genesis/win.png). These are emulator runs. Input timing may differ on other setups.
+The four `--win` routes use only timed controller inputs. The GBA replay steers for the buoy line and pulses turbo. Compare [first place](screenshots/gba/win.png) with [throttle and turbo alone](screenshots/gba/turbo.png). The other winning runs qualify on all three laps on [NES](screenshots/nes/win.png), [SNES](screenshots/snes/win.png) and [Genesis](screenshots/genesis/win.png). These are emulator runs. Input timing may differ on other setups.

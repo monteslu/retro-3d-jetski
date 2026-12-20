@@ -1,38 +1,30 @@
 import { font } from './art.js';
 import { riderSprite } from './slalom.js';
-// Four sizes of a gold-helmeted opponent, shrink around the waterline.
-export function challenger(write) {
-  for (let f = 0; f < 4; f++) {
-    const w = 16 - f * 2,
-      h = 24 - f * 4,
-      p = riderSprite(3, w, h);
-    for (let j = 0; j < 6; j++)
-      write(
-        f * 6 + j,
-        Uint8Array.from({ length: 64 }, (_, i) => {
-          let x = (j & 1) * 8 + (i & 7) - f,
-            y = (j >> 1) * 8 + (i >> 3) - 4 * f;
-          if (x < 0 || x >= w || y < 0) return 0;
-          return [0, 1, 13, 9][p[y * w + x]];
-        }),
-      );
-  }
-}
 export function meter(write) {
-  // Lap, position and four illuminated power segments.
-  for (const [n, c] of [...'123LP'].entries())
+  // Gate count, lap and four illuminated power segments.
+  for (const [n, c] of [...'0123456789123L'].entries())
     write(
-      24 + n,
+      14 + n,
       Uint8Array.from({ length: 64 }, (_, i) => {
         const x = i & 7,
           y = i >> 3;
         return y > 0 && y < 6 && x >= 1 && x < 7 && font[c][y - 1] & (4 >> ((x - 1) >> 1))
-          ? n > 2
+          ? n === 13
             ? 13
             : 9
           : 1;
       }),
     );
+  // The denominator shares a cell with its slash, leaving the OAM budget intact.
+  write(
+    28,
+    Uint8Array.from({ length: 64 }, (_, i) => {
+      const x = i & 7,
+        y = (i >> 3) - 1;
+      if (y < 0 || y >= 5) return 1;
+      return (x < 4 ? font['/'][y] & (4 >> x) : font[9][y] & (4 >> (x - 4))) ? 13 : 1;
+    }),
+  );
   for (let n = 0; n < 2; n++)
     write(
       29 + n,
@@ -58,16 +50,17 @@ export function marker(x, y, n) {
     if (r > 30 && r < 37 && Math.abs(x - y) < 1.8) return 9;
     return 0;
   }
+  x *= 0.625;
   let k = 0.32 + n * 0.024,
     dx = Math.abs(x / k - 37),
     dy = y / k;
   const u = x / k;
   // A beveled floating launch pad. Hull paint, twin white rails and gold inset.
-  if (u <= 21 && dy <= 11) {
-    if (u + dy > 29) return 0;
-    if (dy > 9.5 || u > 19) return 1;
-    if (dy > 8 || u > 16.5) return 9;
-    let edge = dy + 0.55 * u;
+  if (u <= 25 && dy <= 11) {
+    if (u + dy > 34) return 0;
+    if (dy > 9.5 || u > 23) return 1;
+    if (dy > 8 || u > 20.5) return 9;
+    let edge = dy + 0.41 * u;
     return edge < 3.8 ? 13 : edge < 5.8 ? 15 : edge < 8 ? 9 : 14;
   }
   if (dx < 8.2 - dy * 0.12 && dy < 21 && dx + dy < 24) {

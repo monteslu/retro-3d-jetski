@@ -130,7 +130,6 @@ int main(bool hard) {
   u16 lap = 0, chain = 0, air = 0, surge = 0, visible = 0;
   s16 sx0 = 0, sx1 = 0, sx2 = 0, sy0 = 0, sy1 = 0, sy2 = 0;
   u16 life0 = 32, life1 = 32, life2 = 32;
-  s16 gap = 50, pilot = 196, running = 0;
   s16 x = 160, y = 154, ax = 160, ay = 154;
   for (;;) {
     JOY_update();
@@ -145,9 +144,6 @@ int main(bool hard) {
         lap = chain = air = surge = gate = hits = done = age = dive = 0;
         section = bearing = 0;
         x = 160;
-        gap = 50;
-        pilot = 196;
-        running = 0;
       }
     } else {
       dir = dx > 0 ? 2 : dx < 0 ? 6 : 0;
@@ -167,13 +163,6 @@ int main(bool hard) {
       if (surge)
         surge--;
       int post = 160 + leads[section] * (lap == 1 ? -1 : 1);
-      if (gas)
-        running = 1;
-      if (running) {
-        pilot += (post > pilot) - (post < pilot);
-        if ((tick & 15) < 9 && gap < 119)
-          gap++;
-      }
       if (gas && (surge || !(tick & 1) || (chain >= 4 && (tick & 7) == 1)) &&
           ++age) {
         x -= forces[section] * (lap == 1 ? -3 : 3);
@@ -185,13 +174,11 @@ int main(bool hard) {
           section = 0;
         bearing = (bearings[section] * (lap == 1 ? -1 : 1)) & 127;
         post = 160;
-        if (gap > 0)
-          gap--;
         if (age >= 60) {
           dive = (x + 36 >= post && x <= post + 36) ? 0 : 4;
           if (!dive)
             hits++;
-          if (x + 19 >= post && x <= post + 19)
+          if (x + 36 >= post && x <= post + 36)
             air = 56;
           chain = dive ? 0 : chain + 1;
           gate++;
@@ -202,7 +189,7 @@ int main(bool hard) {
           if (gate == 12) {
             air = 0;
             done = 1;
-            age = hits >= 9 && gap <= 8 ? 60 : 62;
+            age = hits >= 9 ? 60 : 62;
           } else
             age = 0;
         }
@@ -221,15 +208,10 @@ int main(bool hard) {
                j * 3 + i);
     sprite(10, 9, 124);
     sprite(18, 9, 121 + lap);
-    sprite(288, 9, 125);
-    sprite(296, 9, 121 + (gap > 8));
+    sprite(288, 9, 111 + (hits < 9 ? hits : 9));
+    sprite(296, 9, 125);
     for (int i = 0; i < 4; i++)
       sprite(143 + i * 8, 9, 126 + (chain > i));
-    if (!done && gap > 8) {
-      for (int j = 0; j < 6; j++)
-        sprite(pilot - 8 + (j & 1) * 8, 136 - (gap >> 1) + 8 * (j >> 1),
-               97 + (gap >> 5) * 6 + j);
-    }
     if (dive < 4) {
       u16 *p = sat + (num << 2);
       *p++ = 284;

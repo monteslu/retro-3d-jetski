@@ -4,7 +4,7 @@ import { sea } from './sea.js';
 export function makeProject() {
   const image = Buffer.alloc(44 * 2048);
   for (let a = 0; a < 88; a++) {
-    const p = horizonView(sea(40, 84, a / 88), 40, 84, a / 88);
+    const p = horizonView(sea(40, 84, (a >> 1) / 32), 40, 84, a / 88);
     const tones = p.map((v, i) => {
       const y = (i / 40) | 0;
       if (y < 12) return v >= 8 ? 3 : v >= 7 ? 1 : 0;
@@ -39,7 +39,7 @@ export function makeProject() {
                 (y === -3 && x >= 2 && x < 6)
               : ((x === 0 || x === 7) && Math.abs(y) <= 1 + n * 0.23) ||
                 (n >= 3 &&
-                  Math.abs(x - 3.5) <= 1.5 &&
+                  Math.abs(x - 3.5) <= 2.5 &&
                   (y === -1 || (y === 0 && n >= 6) || (y === 1 && n >= 9)))
         )
           rings[256 * ((n / 5) | 0) + 48 * (n % 5) + 42 + y] |= 128 >> x;

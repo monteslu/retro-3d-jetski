@@ -155,9 +155,9 @@ Crossing
     adc #8
     cmp #33
     bcs Miss
-    cmp #9
+    cmp #4
     bcc Edge
-    cmp #24
+    cmp #29
     bcs Edge
     lda #42
     sta air
@@ -350,6 +350,10 @@ Frame
     sta $296
     lda #45
     sta $3f
+    lda tick
+    lsr
+    and #31
+    sta bank
     jsr Prepare
     lda angle
     lsr
@@ -511,10 +515,11 @@ Layer
     lda $12d2,x
     sta PF2
     sta WSYNC
-    bit $80
-    bit $80
-    nop
-    nop
+    lda bank
+    cpy #30
+    bne KeepEven
+    sta $3f
+KeepEven
     lda $1300,x
     sta PF0
     lda $132a,x
@@ -585,10 +590,11 @@ OddLayer
     lda $16d2,x
     sta PF2
     sta WSYNC
-    bit $80
-    bit $80
-    nop
-    nop
+    lda bank
+    cpy #30
+    bne KeepOdd
+    sta $3f
+KeepOdd
     lda $1700,x
     sta PF0
     lda $172a,x

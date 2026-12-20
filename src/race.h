@@ -1,3 +1,6 @@
+#ifndef FAST_DRAW
+#define FAST_DRAW
+#endif
 // World coordinates in eighths of a metre, one turn = 256. The path is
 // used for guidance, checkpoint ordering and computer drivers.
 typedef struct {
@@ -8,7 +11,7 @@ typedef struct {
 static int limit(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
 static int mag(int v) { return v < 0 ? -v : v; }
 static int sine(int a) { return sn[a & 255]; }
-static int along(int x, int z, int h) {
+static inline int along(int x, int z, int h) {
   return ((long)x * sine(h + 64) + (long)z * sine(h)) >> 7;
 }
 static void reset(Race *r) {
@@ -31,7 +34,7 @@ static int lane(long tick, int n) {
 static int swellHeight(int phase) {
   return (sine(phase * 2) + sine(phase * 3 + 45) / 2) >> 5;
 }
-static void run(Race *r, int steer, int gas, int carve, int turbo) {
+static FAST_DRAW void run(Race *r, int steer, int gas, int carve, int turbo) {
   if (r->finished) {
     if (!gas)
       r->finished = 2;
@@ -108,7 +111,7 @@ static void run(Race *r, int steer, int gas, int carve, int turbo) {
              swellHeight(r->phase - 2 - (r->v >> 3)) < 4 && r->v > 37)
     r->air = 3;
   for (int n = 0; n < 11; n++) {
-    if (mag(r->x - boards[n][0]) < 49 && mag(r->z - boards[n][1]) < 49 &&
+    if (mag(r->x - boards[n][0]) < 74 && mag(r->z - boards[n][1]) < 74 &&
         r->v > 18 && !r->launch && !r->splash) {
       r->air = 32;
       r->launch = 1;
@@ -140,11 +143,62 @@ static void run(Race *r, int steer, int gas, int carve, int turbo) {
     if (rival(r, n) > distance)
       r->place++;
 }
-static void px(int x, int y, int c) {
+#ifdef PACKED_VIDEO
+__attribute__((always_inline))
+#endif
+static inline void px(int x, int y, int c) {
   if ((unsigned)x < 240 && (unsigned)y < 160)
     dot(x + OX, y + OY, c);
 }
-static void label(int x, int y, const char *s, int k, int c) {
+#ifdef COMPACT_HUD
+// Opaque 8-pixel cells keep the white type legible against sun and spray.
+static void caption(int x, int y, const char *s, int k, int c) {
+  if (k > 2) {
+    x += 26;
+    k = 2;
+  }
+  if (k == 2)
+    x = (x + 4) & ~7;
+  while (*s) {
+    int ch = *s++;
+    const unsigned char *g = glyph + (ch - 32) * 5;
+    if (ch != 32)
+      for (int j = 0; j < 5; j++) {
+        int line = g[j];
+        if (k == 1) {
+          for (int i = 0; i < 4; i++)
+            dot(OX + x + i, OY + y + j, (line & (4 >> i)) ? c : 0);
+          continue;
+        }
+        int left = OX + x, top = OY + y + 2 * j;
+#if defined(PLANAR) || MONO
+        static const unsigned char bits[] = {0, 12, 48, 60, 192, 204, 240, 252};
+        B ink = bits[line];
+#ifdef PLANAR
+        B *dst = page + (L)top * 160 + (left >> 3);
+        for (int plane = 0; plane < 4; plane++, dst += 40)
+          dst[0] = dst[160] = (c & (1 << plane)) ? ink : 0;
+#else
+        B *dst = back + (L)top * 160 + (left >> 2);
+        U mask = ((ink & 192) ? 0xf000 : 0) | ((ink & 48) ? 0xf00 : 0) |
+                 ((ink & 12) ? 0xf0 : 0);
+        *(U *)dst = *(U *)(dst + 80) = *(U *)(dst + 160) = *(U *)(dst + 240) =
+            ~mask;
+#endif
+#else
+        B *dst = back + (L)top * 320 + left;
+        for (int i = 0; i < 4; i++) {
+          B b = (line & (4 >> i)) ? c : 0;
+          dst[0] = dst[1] = dst[320] = dst[321] = b;
+          dst += 2;
+        }
+#endif
+      }
+    x += 4 * k;
+  }
+}
+#else
+static FAST_DRAW void label(int x, int y, const char *s, int k, int c) {
   while (*s) {
     const unsigned char *g = glyph + (*s++ - 32) * 5;
     for (int j = 0; j < 5 * k; j++)
@@ -163,27 +217,56 @@ static void caption(int x, int y, const char *s, int k, int c) {
   label(x + 1, y + 1, s, k, 0);
   label(x, y, s, k, c);
 }
-static void actor(const unsigned char *img, int w, int h, int x, int y,
-                  int size, int lean, int paint, int flip) {
+#endif
+static FAST_DRAW void actor(const unsigned char *img, int w, int h, int x,
+                            int y, int size, int lean, int paint, int flip) {
   if (size < 2 || x < -size || x > 239 + size || y < 0)
     return;
-  int width = (size * w + h / 2) / h;
-  int stepU = (w << 10) / width;
-  for (int j = 0; j < size; j++) {
-    int a = (j * h / size) * w, xx = x - width / 2 + lean * (size - j) / size;
-    for (int i = 0; i < width; i++) {
-      int u = (i * stepU) >> 10, c = img[a + (flip ? w - 1 - u : u)];
+  int width = (size * (img == jump ? 40 : w) + h / 2) / h;
+  int stepU = ((long)w << 10) / width;
+  int stepV = ((long)h << 10) / size;
+  int delta = lean ? lean * 256 / size : 0;
+  long origin = (long)(x - width / 2 + lean) * 256;
+  int v = 0;
+  for (int j = 0; j < size; j++, v += stepV, origin -= delta) {
+    int yy = y + j - size, xx = origin >> 8;
+    if ((unsigned)yy >= 160)
+      continue;
+    const unsigned char *row = img + (v >> 10) * w;
+    int stop = width < 240 - xx ? width : 240 - xx;
+    int i = xx < 0 ? -xx : 0;
+    long u = (long)i * stepU;
+    if (flip)
+      u = ((long)w << 10) - 1 - u;
+    int du = flip ? -stepU : stepU;
+    for (; i < stop; i++, u += du) {
+      int c = row[u >> 10];
       if (c == 255)
         continue;
       if (c == 14)
         c = paint;
-      if (c == 15 && paint != 14)
+      else if (c == 15 && paint != 14)
         c = paint == 13 ? 14 : 1;
-      px(xx + i, y + j - size, c);
+#ifdef PACKED_VIDEO
+      if (!((xx + i) & 1) && i + 1 < stop) {
+        int other = row[(u + du) >> 10];
+        if (other != 255) {
+          if (other == 14)
+            other = paint;
+          else if (other == 15 && paint != 14)
+            other = paint == 13 ? 14 : 1;
+          screen[yy * 120 + ((xx + i) >> 1)] = c | (other << 8);
+          i++;
+          u += du;
+          continue;
+        }
+      }
+#endif
+      dot(xx + i + OX, yy + OY, c);
     }
   }
 }
-static void paintRace(Race *r, int t) {
+static FAST_DRAW void paintRace(Race *r, int t) {
   int h = r->heading, water = 119 - swellHeight(r->phase),
       lift = r->launch ? r->air * (32 - r->air) / 6 : r->air;
   // Project anchored objects in camera space. Draw far objects first.
@@ -215,6 +298,8 @@ static void paintRace(Race *r, int t) {
     }
     x -= r->x;
     z -= r->z;
+    if (mag(x) > 2300 || mag(z) > 2300)
+      continue;
     int d = along(x, z, h) + 99, lat = along(x, z, h + 64);
     if (d < 64 || d > 2090 || mag(lat) > d || count >= 24)
       continue;
@@ -238,13 +323,18 @@ static void paintRace(Race *r, int t) {
     else {
       int size = limit(3700 / d, 4, 43);
       // Widen the spray behind the other craft in perspective.
-      for (int j = 0; j < 20; j++) {
+      for (int j = 0; j < 20; j += WAKE_STEP) {
         int dist = d - j * 10;
         if (dist < 76)
           break;
         int span = (10 + j * 4) * 140 / dist, sy = 45 + 7300 / dist;
         for (int sign = -1; sign <= 1; sign += 2) {
-          int wx = 120 + (x - 120) * d / dist + sign * span;
+          int wx = 120 + (long)(x - 120) * d / dist + sign * span;
+#ifndef COMPACT_HUD
+          px(wx + sign, sy, 5);
+          if ((t + j) & 1)
+            px(wx + 2 * sign, sy, 8);
+#endif
           px(wx, sy, 7);
           if ((j + t + c) & 2)
             px(wx + sign, sy + 1, 9);
@@ -252,35 +342,70 @@ static void paintRace(Race *r, int t) {
       }
       for (int i = 0; i < size; i++)
         px(x + i - size / 2, y + (i * t % 3), i & 1 ? 9 : 7);
-      actor(jet, 23, 29, x, y, size, 0, c, 0);
+      actor(jet, 23, 29, x, y, size, sine(t * 3 + c * 41) * size >> 10, c, 0);
     }
   }
   int cx = 120 + r->lean / 2;
-  for (int i = -14; i <= 14; i++)
-    for (int j = 0; j < 4; j++)
-      px(cx + i, water + j, 2);
+#ifndef COMPACT_HUD
+  // Distort the reflection across the troughs under the hull.
+  for (int j = 0; j < 15; j += 2) {
+    int span = 13 - j / 2, dx = sine(t * 11 + j * 16) >> 5;
+    for (int i = -span; i <= span; i++) {
+      int c = (j > 4 && mag(i + dx) < 5 && !lift) ? (j < 10 ? 15 : 14)
+              : j < 5                             ? 2
+                                                  : 4;
+      px(cx + i + dx, water + j, c);
+    }
+  }
+  if (r->v && lift < 9)
+    for (int j = 0; j < 38; j++) {
+      int drift = -(r->lean * j >> 5),
+          span = 8 + (j >> 1) + ((sine(j * 19 - t * 13) * j) >> 10);
+      for (int sign = -1; sign <= 1; sign += 2) {
+        int x = cx + drift + sign * span;
+        px(x, water + j, 4);
+        px(x + sign, water + j, 7);
+        if (((j * 7 + t) & 7) > 1)
+          px(x + 2 * sign, water + j, 9);
+      }
+    }
+#else
+  for (int i = -12; i <= 12; i++)
+    px(cx + i, water, 2);
+#endif
   if (r->v && lift < 12)
-    for (int n = 0; n < (r->splash ? 215 : 145); n++) {
-      int q = (n * 79 + t * 5) & 63, side = n & 1 ? 1 : -1;
-      int x =
-          cx + side * (9 + (q * (14 + (n * 71 % 31)) >> 6)) - r->lean * q / 22;
-      int y =
-          water + (q >> 1) - (q * (64 - q) * (n % 19) >> 10) + (n * 17 % 9) - 4;
+    for (int n = 0; n < (r->splash ? SPRAY_COUNT * 2 : SPRAY_COUNT); n++) {
+      const signed char *point = sprayPath[(n + t * 17) & 255];
+      int side = point[0] > 0 ? 1 : -1;
+      int x = cx + point[0] - ((r->lean * point[2]) >> 5);
+      int y = water + point[1];
       if (r->splash) {
         int a = 14 - r->splash;
         y -= a * (15 - a) * (n % 11) >> 4;
         x += side * a * 2;
       }
+#ifndef COMPACT_HUD
+      px(x + side, y + 1, 3);
+      if (r->splash)
+        px(x, y - 1, 8);
+#endif
       px(x, y, 9);
       px(x + side, y, 7);
       px(x + 2 * side, y + 1, 6);
     }
+#ifdef PLANAR
+  drawHero(hero + (r->lean + 12) * 2220L,
+           page + (OY + water - lift - 37) * 160L + 14);
+#else
   actor(jet, 23, 29, cx, water - lift, 37, r->lean, 14, 0);
+#endif
   // A miniature of the Cartwheel spline. The gold pip is the rider.
-  for (int n = 0; n < 256; n += 3) {
+  for (int n = 0; n < 256; n += MAP_STEP) {
     int mx = 197 + ((pathXY[n][0] + 2320) >> 8),
         my = 130 + ((pathXY[n][1] + 3560) >> 8);
+#ifndef COMPACT_HUD
     px(mx, my + 1, 0);
+#endif
     px(mx, my, 8);
   }
   for (int n = 0; n <= 5; n++) {
@@ -301,7 +426,7 @@ static void paintRace(Race *r, int t) {
   caption(5, 4, hud, 2, 9);
   caption(190, 9, "KM/H", 1, 9);
   for (int j = 0; j < 5; j++)
-    for (int y = 0; y < 5; y++)
+    for (int y = 0; y < POWER_HEIGHT; y++)
       for (int x = 0; x < 8; x++)
         px(6 + j * 10 + x - y / 2, 18 + y, j < r->chain ? 13 : 1);
   if (!r->time || r->finished) {

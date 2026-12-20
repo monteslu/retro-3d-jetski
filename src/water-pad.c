@@ -53,7 +53,7 @@ void swim(u8 pad){
    u8 target=130;
    dive=(x+22<target||x>target+22);
    if(!dive){score++;chain++;}else chain=0;
-   if(gas && x+12>=target && x<=target+12)air=26;
+   if(gas && x+21>=target && x<=target+21)air=26;
    progress=0;gate++;
    if(gate==12 && score>=9 && lap<2){gate=score=0;lap++;}
    if(gate>=12){done=1;surface=1;age=score<9;rx=16;ry=11;}

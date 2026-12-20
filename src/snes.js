@@ -2,7 +2,7 @@ import { panorama, track, guides, floatTile } from './bay.js';
 import { spray, wake } from './snes-spray.js';
 import { colors, skylineTile, oceanFrame, quadrant } from './snes-bay.js';
 
-import { meter, challenger, model, marker } from './sprint.js';
+import { meter, model, marker } from './sprint.js';
 import { quantize } from './ridge-tiles.js';
 import { readFileSync } from 'node:fs';
 import { soundtrack } from './snes-music.js';
@@ -101,7 +101,7 @@ export function makeProject() {
         ),
       );
   }
-  for (const draw of [challenger, meter]) draw((j, p) => tile(poses, 216 + j, p));
+  meter((j, p) => tile(poses, 216 + j, p));
   const floats = guides(256);
   for (let k = 0; k < 4; k++) tile(poses, 247 + k, floatTile(k));
   const inc = (path) => '\nincbin "' + path + '"\n';

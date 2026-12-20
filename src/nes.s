@@ -33,10 +33,7 @@ echoY=34
 sink=38
 bodyBank=39
 bodyPage=40
-gap=41
-pilot=42
 waterline=43
-pace=44
 bearingPtr=45
 palette:
 .byte $11,$21,$31,$30, $11,$21,$3c,$30, $11,$0b,$21,$2a, $11,$21,$16,$30
@@ -243,7 +240,6 @@ loop:
 : sta $296
 effects:
  jsr spray
- jsr rival
  jsr impact
 score:
  lda lapNo
@@ -252,18 +248,18 @@ score:
  lda #2
 : clc
  adc #193
- sta $2d1
+ sta $299
  lda #209
- sta $2d5
+ sta $29d
  lda #195
- sta $2d9
+ sta $2a1
  .repeat 3,j
  lda #12
- sta $2d0+4*j
+ sta $298+4*j
  lda #1
- sta $2d2+4*j
+ sta $29a+4*j
  lda #216+8*j
- sta $2d3+4*j
+ sta $29b+4*j
  .endrepeat
  ldx hits
  lda tens,x
@@ -279,9 +275,6 @@ score:
  lda result
  beq :+
  ldx #0
- lda gap
- cmp #9
- bcs @lost
  lda hits
  cmp #9
  bcs @won
@@ -353,7 +346,7 @@ score:
  .endrepeat
  inc clock
  lda clock
- and #3
+ and #1
  bne :+
  inc wave
  lda wave
@@ -394,109 +387,24 @@ follow:
  sbc jumpArc,x
 : sta swY
 @flat:
- lda power
- bne @race
- lda #40
- sta gap
- lda #92
- sta pilot
  rts
-@race:
- lda result
- bne @done
- ; Relative race distance. The other ski runs 5.25 units per tick.
- lda clock
- and #3
- bne :+
- lda gap
- cmp #222
- bcs :+
- inc gap
-: lda power
- cmp #5
- beq @steer
- bcc @slow
- lda gap
- beq @steer
- dec gap
- bne @steer
-@slow:
- lda gap
- cmp #222
- bcs @steer
- inc gap
-@steer:
- lda ringX
- clc
- adc turn
- sta temp
- lda pilot
- cmp temp
- beq @done
- bcc @right
- dec pilot
- rts
-@right:
- inc pilot
-@done:
- rts
-rival:
- lda gap
- cmp #8
- bcs :+
- rts
-:
- lsr
- lsr
- lsr
- lsr
- lsr
- tax
- lda boats,x
- sta base
- lda pilot
- sec
- sbc swX
- clc
- adc hull
- sec
- sbc #8
- sta xpos
- lda gap
- lsr
- sta temp
- lda #153
- sec
- sbc temp
- sta ypos
- .repeat 6,j
- lda xpos
- clc
- adc #(j .mod 2)*8
- sta $2bb+4*j
- lda ypos
- clc
- adc #(j/2)*8
- sta $2b8+4*j
- lda base
- clc
- adc #j
- sta $2b9+4*j
- lda #3
- sta $2ba+4*j
- .endrepeat
-@hidden:
- rts
-boats: .byte 236,230,224,120,114,108,102,96
 kicker:
- lda post
+ ; Keep the dock's eight sprites above the rider's three on each
+ ; scanline, including at the low point of the bobbing animation.
+ lda swY
  sec
- sbc #24
+ sbc #27
+ cmp ypos
+ bcs :+
+ sta ypos
+: lda post
+ sec
+ sbc #32
  sta xpos
  lda swell
  and #1
  beq :+
- lda #18
+ lda #24
 : clc
  adc #144
  sta base
@@ -523,13 +431,13 @@ kicker:
  inx
  cpx #112
  bne :+
- ldx #160
+ ldx #184
 : iny
- cpy #18
+ cpy #24
  bne @part
  rts
-dockX: .byte 0,8,16,24,32,40,0,8,16,24,32,40,0,8,16,24,32,40
-dockY: .byte 17,17,17,17,17,17,25,25,25,25,25,25,33,33,33,33,33,33
+dockX: .byte 0,8,16,24,32,40,48,56,0,8,16,24,32,40,48,56,0,8,16,24,32,40,48,56
+dockY: .byte 17,17,17,17,17,17,17,17,25,25,25,25,25,25,25,25,33,33,33,33,33,33,33,33
 depthY: .byte 39,40,41,42,43,44,45,46,47,48,50,52,54,56,58,60,62,65,68,71,75,79,83,88,93,99,106,113,121,130,140,151
 spray:
  ldx gate

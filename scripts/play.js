@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { renameSync } from 'node:fs';
 import { target } from './targets.js';
 // Use romdev's registered tools to play the built media and capture native frames.
 import { server } from './server.js';
@@ -18,7 +20,48 @@ const step = (frames, ...keys) => ({
 });
 const seq = (...steps) => call('input', { op: 'sequence', steps });
 const machine = target(platform);
-const shot = (name) => call('frame', { op: 'screenshot', path: join(out, name + '.png') });
+// The PAL core sends two horizontal samples per low-resolution pixel.
+// Restore the 320x200 active area for square-pixel media without changing time.
+function correctAmiga(path, video = false) {
+  const filter = video
+    ? 'crop=1920:600:120:54,scale=960:600:flags=neighbor,setsar=1'
+    : 'crop=640:200:40:18,scale=320:200:flags=neighbor,setsar=1';
+  const tmp = resolve('build', video ? 'amiga-video.mp4' : 'amiga-shot.png');
+  execFileSync('ffmpeg', [
+    '-loglevel',
+    'error',
+    '-y',
+    '-threads',
+    '2',
+    '-i',
+    path,
+    '-vf',
+    filter,
+    ...(video
+      ? [
+          '-c:v',
+          'libx264',
+          '-threads',
+          '2',
+          '-preset',
+          'veryfast',
+          '-crf',
+          '14',
+          '-c:a',
+          'copy',
+          '-movflags',
+          '+faststart',
+        ]
+      : ['-frames:v', '1']),
+    tmp,
+  ]);
+  renameSync(tmp, path);
+}
+const shot = async (name) => {
+  const path = join(out, name + '.png');
+  await call('frame', { op: 'screenshot', path });
+  if (platform === 'amiga') correctAmiga(path);
+};
 try {
   await call('loadMedia', {
     platform: machine.platform,
@@ -41,16 +84,16 @@ try {
   if (['sms', 'gg', 'msx', 'msx2', 'gb', 'gbc'].includes(platform)) {
     const gb = platform.startsWith('gb');
     route = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < (platform === 'gbc' ? 11 : 7); i++) {
       const dx = bends[i % 6],
-        tick = gb ? (platform === 'gb' ? 3 : 4) : 2;
+        tick = gb ? (platform === 'gb' ? 3 : 2) : 2;
       const duration = tick * (gb ? (i < 4 ? 24 : 20) : i < 4 ? 48 : 39);
       const steer = tick * Math.round(Math.abs(dx) * (gb ? 0.5 : 2 / 3));
       if (steer) route.push(step(steer, 'a', 'up', dx > 0 ? 'right' : 'left'));
       route.push(step(duration - steer, 'a', 'up'));
     }
   }
-  const ticks = { atari7800: 1, pce: 1, atari5200: 1, c64: 2, gametank: 2, lynx: 4 };
+  const ticks = { atari7800: 1, pce: 1, atari5200: 1, c64: 2, gametank: 2, lynx: 2 };
   if (ticks[platform]) {
     const scale = ticks[platform];
     route = [];
@@ -72,19 +115,6 @@ try {
       route.push(step(88 - n, 'a', 'up'));
       x = goal;
     }
-  }
-  if (platform === 'gba') {
-    route = [
-      step(300, 'a'),
-      step(48, 'a'),
-      step(44, 'a', 'left'),
-      step(20, 'a'),
-      step(34, 'a'),
-      step(37, 'a'),
-      step(50, 'a', 'right'),
-      step(56, 'a'),
-      step(35, 'a', 'b'),
-    ];
   }
   if (['nes', 'genesis', 'snes'].includes(platform)) {
     const nes = platform === 'nes',
@@ -121,15 +151,15 @@ try {
     // Each character holds A and the indicated direction for 16 frames.
     // Pulse turbo every third input. No savestates or memory writes.
     const line = [
-      '............................L..L.RLLRRL......LRR..R..LRR.LRR........LRL.',
-      '.R.....L......R...L.............LR.LRR........LRRLLRR..LRRLL.RLL......L.',
-      '..RL............RRLLLRRLL........LRL...RLL....LR.......................L',
-      '...RL.....LRRL..R..LRRLLRR........LRL..R......LRRLL..R.LR...LR..........',
-      '.L..RLLRRLLRRLLRRL.RLLLRRLL............L..RLL.........RLLRRR.LRRLL......',
-      '..........L.L...R.....LR.............................L..RLLRRLLRRLL.RL.R',
-      '.L.........R....L....RLLRR.L.......RLLR..L............L...R....LRR.LRR.R',
-      'LLR.L.RLLRRLLLRRLL..L..RL............RR..LRRLLLRRLLRR.L.RLL..RLL.......L',
-      'R............',
+      '............................L..L.R..RL.....LR.....RRLL.........R....L..L',
+      'RR......LRRLL..R...L..............L..LRR......LRRLLRR...L..............L',
+      '...R..........RL.R..LRRLL........LRL...R.L.....L............RLL.RLLR....',
+      'L...RLLRR.LRRLL...R..LRRLLR.....RL.......LRRLLLR..RL.......LRRLL.R...L..',
+      '...LRRLL.RLL.RLLLRR......LR..........R....L.................LRRLLLRR....',
+      '......RLLRRR....LR................L...LRR..........L....................',
+      '.....L...RLLRRLLRRLL...R...LRRLLRRLLRR...........L..L.R........LRRLL.R..',
+      '.L.RLL............L...RLLRRLL......R...L............LRRLLLRR............',
+      'RL..R..RLL....L..............L..RLL.....L........',
     ].join('');
     route = Array.from(line, (d, i) =>
       step(16, 'a', ...(i % 3 === 1 ? ['b'] : []), ...(d === '.' ? [] : [d === 'L' ? 'left' : 'right'])),
@@ -165,11 +195,13 @@ try {
       path: resolve('downloads/JetSki-' + platform + '.mp4'),
       video: { scale: platform.startsWith('mac') ? 1 : 3, crf: 15, preset: 'veryfast' },
     });
+    if (platform === 'amiga') correctAmiga(v.path, true);
     console.log(v.path, v.duration, v.audio?.peak);
   } else {
     for (const [i, s] of route.entries()) {
       await seq(s);
-      if (i < 6) await shot('race' + i);
+      const slot = platform === 'gba' ? [3, 10, 18, 31, 36, 40].indexOf(i) : i;
+      if (slot >= 0 && slot < 6) await shot('race' + slot);
     }
   }
 } finally {

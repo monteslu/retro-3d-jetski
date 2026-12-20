@@ -19,6 +19,14 @@ Boot:
  ldh [$ff40],a
  ldh [$ff42],a
  ldh [$ff43],a
+IF !DEF(DMG)
+ ; Double speed fits the sky and its attributes in one VBlank.
+ ld a,$30
+ ldh [$ff00],a
+ ld a,1
+ ldh [$ff4d],a
+ stop
+ENDC
 DEF Xpos EQU $c000
 DEF Ypos EQU $c001
 DEF Face EQU $c002
@@ -216,8 +224,8 @@ Loop:
  jr nc,.miss
  ld a,[Xpos]
  sub b
- add 7
- cp 19
+ add 15
+ cp 33
  jr nc,.edge
  ld a,14
  ld [$c00d],a
@@ -398,7 +406,9 @@ IF !DEF(DMG)
 ENDC
  ld hl,$4000
  ld e,0
+IF DEF(DMG)
  call WaitVBlank
+ENDC
  REPT 6
    REPT 20
     ld a,[hli]
@@ -413,9 +423,16 @@ ENDC
  ld hl,$c2c0
  ; Name tables have a 32-byte stride. Transfer the 20 visible
  ; columns only, six rows per vertical blank on both handhelds.
- REPT 2
+IF DEF(DMG)
+ DEF batches EQU 2
+ DEF rows EQU 6
+ELSE
+ DEF batches EQU 1
+ DEF rows EQU 12
+ENDC
+ REPT batches
   call WaitVBlank
-  REPT 6
+  REPT rows
    REPT 20
     ld a,[hli]
     ld [de],a
@@ -597,103 +614,16 @@ ENDC
  ld a,c
  cp 6
  jr nz,.next
- ld a,[SplashSize]
- or a
- jr nz,.hide
- ld a,[$c00a]
- ld de,Age
- ld b,a
- ld a,[de]
- or b
- jr z,.distance
- ld a,[Rx]
- add a
- add a
- add a
- ld c,a
- ld a,[$c011]
- cp c
- jr z,.same
- jr c,.right
- dec a
- jr .same
-.right
- inc a
-.same
- ld [$c011],a
- ld a,[Tick]
- and 3
- jr nz,.distance
- ld a,[Dive]
- or a
- jr z,.closing
- ld a,[$c010]
- cp 88
- jr nc,.distance
- inc a
- jr .set
-.closing
- ld a,[$c00f]
- cp 4
- jr c,.distance
- ld a,[$c010]
- or a
- jr z,.distance
- dec a
-.set
- ld [$c010],a
-.distance
- ld a,[$c010]
- cp 6
- jr c,.hide
- srl a
- ld c,a
- ld a,105
- sub c
- ld c,a
- ld b,0
-.other
- ld a,b
- and 6
- add a
- add a
- add c
- ld [hli],a
- ld a,[$c011]
- ld d,a
- ld a,b
- and 1
- add a
- add a
- add a
- add d
- ld [hli],a
- ld a,b
- ld [hli],a
-IF DEF(DMG)
- ld a,16
-ELSE
- ld a,1
-ENDC
- ld [hli],a
- inc b
- ld a,b
- cp 6
- jr nz,.other
- ret
-.hide
- xor a
- ld b,24
-.off
- ld [hli],a
- dec b
- jr nz,.off
  ret
 ; Run DMA from HRAM, keeping sprite updates atomic during VBlank.
 PushOam:
  ld a,$c1
  ldh [$ff46],a
+IF DEF(DMG)
  ld a,40
+ELSE
+ ld a,80
+ENDC
 .delay
  dec a
  jr nz,.delay

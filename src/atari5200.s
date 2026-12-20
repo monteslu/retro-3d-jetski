@@ -113,9 +113,9 @@ loop:
  beq toLow
  ldx #0
 hi:
- .repeat 15,i
- lda $4000+i*256,x
- sta $2000+i*256,x
+ .repeat 11,i
+ lda $4400+i*256,x
+ sta $2400+i*256,x
  .endrepeat
  inx
  beq copied
@@ -123,9 +123,9 @@ hi:
 toLow:
  ldx #0
 lo:
- .repeat 15,i
- lda $4000+i*256,x
- sta $1000+i*256,x
+ .repeat 11,i
+ lda $4400+i*256,x
+ sta $1400+i*256,x
  .endrepeat
  inx
  beq copied
@@ -137,23 +137,29 @@ copied:
  bcc :+
  sbc #60
 : jsr bank
- lda base
- sta $69
- lda #0
- sta $68
- sta $6a
+
  lda page
- sta $6b
- ldx #4
- ldy #0
-: lda ($68),y
- sta ($6a),y
- iny
- bne :-
- inc $69
- inc $6b
- dex
- bne :-
+ cmp #$10
+ beq skyLow
+ ldx #0
+skyHigh:
+ .repeat 4,i
+ lda $4000+i*256,x
+ sta $2000+i*256,x
+ .endrepeat
+ inx
+ bne skyHigh
+ beq skyEnd
+skyLow:
+ ldx #0
+skyCopy:
+ .repeat 4,i
+ lda $4000+i*256,x
+ sta $1000+i*256,x
+ .endrepeat
+ inx
+ bne skyCopy
+skyEnd:
  jsr ripple
 : lda $d40b
  cmp #110
@@ -249,6 +255,12 @@ bank:
 : clc
  tya
  adc base
+ cpy #4
+ bcs :+
+ sta skyHigh+2,x
+ sta skyCopy+2,x
+: clc
+ adc #4
  sta lo+2,x
  sta hi+2,x
  iny
@@ -258,8 +270,8 @@ bank:
  inx
  inx
  inx
- cpx #90
- bcc :-
+ cpx #66
+ bcc :--
  rts
 ripple:
  lda swell

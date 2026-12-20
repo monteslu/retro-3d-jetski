@@ -13,6 +13,21 @@ export function engine() {
     rows.flatMap((s) => [...s.padEnd(w)].map((c) => (c === ' ' ? 255 : parseInt(c, 16)))) +
     '};\n';
   return (
+    // Ballistic spray table. The renderer shifts the phase with the hull.
+    'static const signed char sprayPath[][3]={' +
+    Array.from({ length: 256 }, (_, i) => {
+      const q = (i * 79) & 63;
+      return (
+        '{' +
+        [
+          (i & 1 ? 1 : -1) * (9 + ((q * (14 + ((i * 71) % 31))) >> 6)),
+          (q >> 1) - ((q * (64 - q) * (i % 19)) >> 10) + ((i * 17) % 9) - 4,
+          q,
+        ] +
+        '}'
+      );
+    }) +
+    '};\n' +
     table('pathXY', course.track) +
     // Pull selected buoys onto the spline. Following its center blindly
     // now loses the chain, while the opening gates teach the two colors.

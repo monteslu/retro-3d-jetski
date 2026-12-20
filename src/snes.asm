@@ -118,11 +118,6 @@ home:
  stz $53
  stz $54
  stz $55
- lda #$34
- sta $47
- lda #$9e
- sta $48
- stz $49
  stz $45
  stz $46
  stz $43
@@ -143,7 +138,6 @@ home:
  stz $04
  jsr splash
 loop:
- stz $4a
  lda $00
  sta $2f
  lda $01
@@ -211,9 +205,6 @@ loop:
  jmp .place
 .fast:
  jsr carve
- lda #$01
- sta $49
- inc $4a
  inc $06
  lda $06
  cmp #$3c
@@ -227,9 +218,9 @@ loop:
  adc #$22
  cmp #$45
  bcs .miss
- cmp #$12
+ cmp #$02
  bcc .side
- cmp #$33
+ cmp #$43
  bcs .side
  lda #$38
  sta $43
@@ -265,9 +256,6 @@ loop:
  sta $08
  lda #$64
  sta $0a
- lda $47
- cmp #$09
- bcs .loss
  lda $41
  cmp #$09
  lda #$3c
@@ -338,7 +326,6 @@ loop:
  jsr wake
  jsr draw
  jsr guides
- jsr challenger
  jsr meter
  jsr blank
  jsr skyline
@@ -736,109 +723,6 @@ wake:
 .done:
  rts
 
-; Gap is measured in depth steps. The gold rider advances nine per
-; sixteen ticks. Current, coasting and landing boosts change who leads.
-challenger:
- ldx #$00d0
- lda #$f0
-.hide:
- sta $0201,x
- inx
- inx
- inx
- inx
- cpx #$00e8
- bcc .hide
- lda $42
- beq .racing
- rts
-.racing:
- lda $49
- beq .draw
- lda $03
- and #$0f
- cmp #$09
- bcc .forward
- bra .close
-.forward:
- lda $47
- cmp #$77
- bcs .close
- inc $47
-.close:
- lda $4a
- beq .move
- lda $47
- beq .move
- dec $47
-.move:
- lda $48
- cmp $08
- beq .draw
- bcc .right
- dec $48
- bra .draw
-.right:
- inc $48
-.draw:
- lda $47
- cmp #$09
- bcs .show
- rts
-.show:
- lsr
- sta $4b
- lda #$80
- sec
- sbc $4b
- sta $4c
- lda $47
- lsr
- lsr
- lsr
- lsr
- lsr
- sta $4b
- asl
- clc
- adc $4b
- asl
- clc
- adc #$d8
- sta $4b
- ldx #$00d0
-.row:
- lda $48
- sec
- sbc #$08
- sta $0200,x
- lda $48
- sta $0204,x
- lda $4c
- sta $0201,x
- sta $0205,x
- clc
- adc #$08
- sta $4c
- lda $4b
- sta $0202,x
- inc
- sta $0206,x
- inc
- sta $4b
- lda #$30
- sta $0203,x
- sta $0207,x
- rep #$20
- txa
- clc
- adc #$0008
- tax
- sep #$20
- cpx #$00e8
- bcc .row
- rts
-
 meter:
  ldx #$0007
 .loop:
@@ -879,13 +763,15 @@ meter:
  adc #$f0
  bra .put
 .pos:
- cpx #$0003
+ cpx #$0002
  bne .put
- lda $47
+ lda $41
  cmp #$09
- lda #$f0
- bcc .put
- inc
+ bcc .count
+ lda #$09
+.count:
+ clc
+ adc #$e6
 .put:
  sta $02ea,y
  dex
@@ -894,7 +780,7 @@ meter:
 hudX:
  db 10,18,228,236,111,119,127,135
 hudTile:
- db 243,240,244,240,245,245,245,245
+ db 243,240,230,244,245,245,245,245
 
 ; The bend pushes the hull outward in proportion to the change in heading.
 guides:

@@ -44,10 +44,6 @@ init:
  sta hull
  lda #186
  sta waterline
- lda #40
- sta gap
- lda #92
- sta pilot
  rts
 tick:
  lda result
@@ -183,10 +179,6 @@ yellow:
  bcc miss
  bcs clear
 jump:
- cmp #7
- bcc clear
- cmp #38
- bcs clear
  lda power
  cmp #4
  bcc clear
