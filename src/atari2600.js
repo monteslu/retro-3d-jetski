@@ -35,7 +35,8 @@ export function makeProject() {
       }
     }
   }
-  const rings = Buffer.alloc(640);
+  // Last trophy starts at 608. The kernel reads through offset 668.
+  const rings = Buffer.alloc(672);
   for (let n = 0; n < 13; n++) {
     for (let y = -5; y <= 5; y++)
       for (let x = 0; x < 8; x++) {
@@ -57,12 +58,19 @@ export function makeProject() {
       }
   }
   const data = [];
-  for (let i = 0; i < 640; i += 16) data.push('    .byte ' + rings.subarray(i, i + 16).join(','));
+  for (let i = 0; i < rings.length; i += 16) data.push('    .byte ' + rings.subarray(i, i + 16).join(','));
+  // PF1 displays the icon, a blank column, then a three-cell numeral.
+  const digits = ['75557', '26227', '71747', '71717', '55711', '74717', '74757', '71122'];
+  const counter = (icon) => digits.flatMap((rows) =>
+    [...rows].flatMap((row, y) => Array(2).fill((icon[y] << 4) | Number(row))),
+  ).join(',');
   const lines = ['    processor 6502', '    org 0'];
   for (let i = 0; i < image.length; i += 32) lines.push('    .byte ' + image.subarray(i, i + 32).join(','));
   lines.push(
     source('atari2600.asm')
       .replace('TURNLINE', turn.map((_, i) => Math.floor((i * 88) / 77)).join(','))
+      .replace('HITDATA', counter([0, 1, 1, 10, 4]))
+      .replace('MISSDATA', counter([10, 10, 4, 10, 10]))
       .replace('RINGDATA', data.join('\n')),
   );
   return {

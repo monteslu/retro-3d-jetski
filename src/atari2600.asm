@@ -13,7 +13,11 @@ face=$8b
 sound=$8c
 note=$8d
 spin=$8e
-fire=$8f
+speed=$88       ; 0..32, full throttle advances half a course unit per frame
+travel=$89      ; fractional forward distance in 1/64 units
+drift=$8f       ; signed eighths of a pixel/frame
+fraction=$92
+gateColor=$99
 tx=$90
 ty=$91
 cy=$93
@@ -39,29 +43,65 @@ Move
     lda $280
     eor #255
     sta keys
-    and #$f0
-    beq Bob
-    lsr
-    lsr
-    lsr
-    lsr
-    tax
-    lda Dir,x
-    sta face
+    lda ended
+    bne Bob
     lda keys
-    and #$40
-    beq East
-    lda tx
-    cmp #17
-    bcc East
-    dec tx
+    and #$c0
+    beq Center
+    bmi East
+    lda drift
+    cmp #$f8
+    beq Slide
+    dec drift
+    jmp Slide
 East
-    lda keys
-    bpl Bob
-    lda tx
-    cmp #142
-    bcs Bob
+    lda drift
+    cmp #8
+    beq Slide
+    inc drift
+    jmp Slide
+Center
+    lda drift
+    beq Upright
+    bmi EaseLeft
+    dec drift
+    jmp Slide
+EaseLeft
+    inc drift
+Slide
+    lda drift
+    beq Upright
+    bmi West
+    lda #2
+    sta face
+    lda fraction
+    clc
+    adc drift
+    cmp #8
+    bcc Fraction
+    sbc #8
+    ldx tx
+    cpx #142
+    bcs Fraction
     inc tx
+    jmp Fraction
+West
+    lda #6
+    sta face
+    lda fraction
+    clc
+    adc drift
+    bcs Fraction
+    adc #8
+    ldx tx
+    cpx #17
+    bcc Fraction
+    dec tx
+Fraction
+    sta fraction
+    jmp Bob
+Upright
+    sta face
 Bob
     lda ended
     bne Action
@@ -124,25 +164,59 @@ NormalRoute
     lda Route,x
 Target
     sta waveX
-    lda tick
-    and #1
-    beq EvenRace
-    jmp Music
-EvenRace
+    ; Full acceleration takes 32 frames. Drag takes twice as long.
+    lda keys
+    and #$20
+    bne Brake
     lda keys
     and #$10
     bne Gas
     lda $4c
     bpl Gas
-    jmp Music
+    lda tick
+    lsr
+    bcs Advance
+    lda speed
+    beq Advance
+    dec speed
+    jmp Advance
+Brake
+    lda speed
+    sec
+    sbc #3
+    bcs Braked
+    lda #0
+Braked
+    sta speed
+    jmp Advance
 Gas
+    lda speed
+    cmp #32
+    bcs Advance
+    inc speed
+Advance
+    lda speed
+    beq Idle
+    clc
+    adc travel
+    cmp #64
+    bcs Progress
+    sta travel
+Idle
+    jmp Music
+Progress
+    sbc #64
+    sta travel
+    lda speed
+    cmp #32
+    bne Cruise
     lda foam
     beq Cruise
     lda keys
     and #$c0
     bne Cruise
-    lda tick
-    and #7
+    lda spin
+    and #3
     bne Cruise
     inc spin
 Cruise
@@ -194,6 +268,11 @@ LastGate
     sta score
     jmp Music
 Finish
+    lda #0
+    sta speed
+    sta air
+    lda #29
+    sta ty
     inc ended
     lda #68
     sta waveX
@@ -232,8 +311,6 @@ Music
     sta sound
 Exit
     rts
-Dir
-    .byte 0,4,0,0,6,5,7,6,2,3,1,1,0,4,0,0
     rend
     org $16800
     rorg $1000
@@ -388,7 +465,7 @@ Right
 Spark
     lda #$1e
 Shine
-    sta $47
+    sta gateColor
     sta WSYNC
     sta $6b
     lda craftX
@@ -424,50 +501,16 @@ Burn
     bne Burn
     sta WSYNC
     sta $41
-    lda #1
-    sta $4a
-    lda #$90
-    sta $49
-    ldx score
-    lda Bar,x
-    sta PF1
-    lda #$1e
-    sta $48
-    sta WSYNC
-    sta WSYNC
-    lda #$2a
-    sta $48
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    lda #$24
-    sta $48
-    sta WSYNC
-    sta WSYNC
-    lda #0
-    sta PF1
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    lda #0
-    sta $4a
+    jsr Dashboard
     lda #$98
     sta $49
     lda #$1e
     sta $48
+    lda gateColor
+    sta $47
+    REPEAT 8
     sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
-    sta WSYNC
+    REPEND
     ldy #42
     ldx cy
     lda angle
@@ -679,7 +722,7 @@ Overscan
 Song
     .byte 23,17,14,11,14,17,19,25
 Bar
-    .byte 0,128,192,224,240,248,252,254
+    .byte 0,128,192,224,240,248,252,254,255
 ResetState
     lda #0
     ldx #31
@@ -715,6 +758,70 @@ Meadow
     align 256
 Ring
 RINGDATA
+; Two independent eight-cell readouts. In score mode the two halves
+; use COLUP0 and COLUP1. Rewrite PF1 between its visible windows.
+Dashboard
+    lda #$90
+    sta $49
+    lda #2
+    sta $4a
+    lda #$ce
+    sta $46
+    lda #$48
+    sta $47
+    ldx score
+    lda DigitOffset,x
+    tax
+    sta WSYNC
+    lda gates
+    sec
+    sbc score
+    tay
+    lda DigitOffset,y
+    tay
+    lda #10
+    sta keys
+DigitRow
+    sta WSYNC
+    lda Hits,x
+    sta PF1
+    lda Misses,y
+    REPEAT 16
+    nop
+    REPEND
+    sta PF1
+    inx
+    iny
+    dec keys
+    bne DigitRow
+    sta WSYNC
+    lda #0
+    sta PF1
+    lda #1
+    sta $4a
+    lda #$2e
+    sta $48
+    lda speed
+    clc
+    adc #3
+    lsr
+    lsr
+    tax
+    lda Bar,x
+    sta WSYNC
+    sta PF2
+    sta WSYNC
+    sta WSYNC
+    lda #0
+    sta PF2
+    sta $4a
+    rts
+DigitOffset
+    .byte 0,10,20,30,40,50,60,70
+Hits
+    .byte HITDATA
+Misses
+    .byte MISSDATA
     rend
     org $1fffc
     .word Start,Start

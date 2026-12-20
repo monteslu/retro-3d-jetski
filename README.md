@@ -88,7 +88,7 @@ Crater Atoll projects the [two banks](src/coast.js) as you steer. The GBA draws 
 
 [Sprint controls](#sprint) · [Source](src/atari2600.asm)
 
-Clear five of seven gates. Keep the stick straight through the splash to carry speed. The TIA draws each view from banked playfield data.
+Clear five of seven gates each lap. The green check counts passes and the red X counts misses. Both reset each lap. The gold bar shows speed. Hold Fire or Up to accelerate, release to coast, and pull Down to brake. Ease off the stick before the apex to let the ski drift into line. Straighten up at full throttle through the splash for extra speed. The TIA draws each view from banked playfield data.
 
 **RetroDECK** — Copy [JetSki-atari2600.bin](downloads/JetSki-atari2600.bin?raw=1) into `roms/atari2600/` and use the default **Stella** core. Replace older copies and start fresh. The 128 KiB 3F image puts its reset vectors at the very end. Use romdevtools 0.174.1 or later to play this same file in romdev. Earlier releases have a 96 KiB loader limit.
 

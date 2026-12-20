@@ -6,6 +6,7 @@ import systems from '../systems.json' with { type: 'json' };
 
 mkdirSync('previews', { recursive: true });
 for (const id of Object.keys(systems)) {
+  if (process.argv[2] && id !== process.argv[2]) continue;
   const width =
     {
       mac: 320,

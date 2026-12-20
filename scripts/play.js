@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { renameSync } from 'node:fs';
 import { target } from './targets.js';
@@ -110,14 +111,41 @@ try {
       route.push(step(steer ? duration - coast - steer : duration, 'a', 'up'));
     }
   }
+  const skiState = async () => Buffer.from((await call('memory', {
+    op: 'read', region: 'system_ram', offset: 0, length: 18, inline: true,
+  })).hex, 'hex');
   if (platform === 'atari2600') {
+    // The sample deliberately misses one gate and coasts into the next.
+    // The win replay takes every ramp, including the mirrored second lap.
     route = [];
     let x = 80;
-    for (const goal of [80, 41, 93, 126, 75, 36, 103]) {
-      const n = Math.abs(goal - x);
-      if (n) route.push(step(n, 'a', 'up', goal > x ? 'right' : 'left'));
-      route.push(step(88 - n, 'a', 'up'));
-      x = goal;
+    for (let lap = 0; lap < (win ? 3 : 1); lap++) {
+      for (const mark of [80, 41, 93, 126, 75, 36, 103]) {
+        const goal = !win && mark === 93 ? 118 : lap === 1 ? 160 - mark : mark;
+        const n = Math.abs(goal - x);
+        if (n) route.push(step(n, 'b', goal > x ? 'right' : 'left'));
+        if (!win && mark === 126) route.push(step(28), step(66, 'b'));
+        else route.push(step((route.length ? 86 : 104) - n, 'b'));
+        x = goal;
+      }
+    }
+    if (win) {
+      await seq(step(16, 'b'));
+      assert.equal((await skiState())[8], 16);
+      await seq(step(16, 'b'));
+      const full = await skiState();
+      assert.equal(full[8], 32);
+      await seq(step(24));
+      const coast = await skiState();
+      assert.ok(coast[14] > full[14] && coast[8] === 20);
+      await seq(step(40));
+      const rest = await skiState();
+      assert.equal(rest[8], 0);
+      await seq(step(30));
+      assert.equal((await skiState())[14], rest[14]);
+      await seq(step(32, 'b'), step(11, 'down'));
+      assert.equal((await skiState())[8], 0);
+      await seq(step(4, 'start'));
     }
   }
   if (['nes', 'genesis', 'snes'].includes(platform)) {
@@ -178,7 +206,7 @@ try {
     }
   }
   if (win) {
-    if (!['gba', 'snes', 'nes', 'genesis'].includes(platform))
+    if (!['gba', 'snes', 'nes', 'genesis', 'atari2600'].includes(platform))
       throw Error('No winning replay recorded for this target');
     let cursor = 0;
     for (const end of checkpoints) {
@@ -206,6 +234,11 @@ try {
       if (parseInt(race.hex, 16) !== 3) throw Error('NES replay did not finish lap three');
       console.log('NES replay completed three laps with ' + checkpoints.length + ' launches');
     }
+    if (platform === 'atari2600') {
+      const state = await skiState();
+      assert.deepEqual([state[4], state[1], state[5], state[2]], [3, 7, 7, 1]);
+      console.log('Atari 2600 acceleration, coast, stop, braking and three laps passed');
+    }
     await shot('win');
   } else if (process.argv.includes('--finish')) {
     const race = ['mac', 'maccolor', 'amiga', 'gba'].includes(platform);
@@ -215,8 +248,16 @@ try {
       } else await seq(step(800, 'a', 'up', ...(race ? [] : ['left'])));
       if (race && n % 3 === 2) await shot('lap' + n);
     }
+    if (platform === 'atari2600') {
+      const state = await skiState();
+      assert.ok(state[2] && state[1] === 7 && state[5] < 5);
+    }
     await shot(process.argv.includes('--turbo') ? 'turbo' : 'finish');
     await seq(step(race ? 150 : 32), step(race ? 200 : 42, 'a', 'up'));
+    if (platform === 'atari2600') {
+      const state = await skiState();
+      assert.deepEqual([state[1], state[2], state[4], state[5], state[8]], [0, 0, 0, 0, 32]);
+    }
     await shot('retry');
   } else if (process.argv.includes('--video')) {
     let v = await call('frame', {
@@ -231,6 +272,10 @@ try {
   } else {
     for (const [i, s] of route.entries()) {
       await seq(s);
+      if (platform === 'atari2600' && i === 4) {
+        const state = await skiState();
+        assert.deepEqual([state[1], state[5]], [3, 2]);
+      }
       const slot = platform === 'gba' ? [3, 10, 18, 31, 36, 40].indexOf(i) : i;
       if (slot >= 0 && slot < 6) await shot('race' + slot);
     }
