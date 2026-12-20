@@ -3,7 +3,7 @@ import { track, guides, floatTile } from './bay.js';
 import { spray, wake } from './snes-spray.js';
 import { colors, skylineTile, oceanFrame, quadrant } from './snes-bay.js';
 
-import { meter, model, marker } from './sprint.js';
+import { meter, model, deck } from './sprint.js';
 import { quantize } from './ridge-tiles.js';
 import { readFileSync } from 'node:fs';
 import { soundtrack } from './snes-music.js';
@@ -19,33 +19,6 @@ const block = (pixels, j) =>
     (_, i) => pixels[(j >> 5) * 2048 + (j % 32) * 8 + (i >> 3) * 256 + (i % 8)],
   );
 const color = (v) => ((v >> 19) & 31) | ((v >> 6) & 992) | ((v << 7) & 31744);
-// Only mirror horizontally. The far lip sits above the foreshortened
-// deck and the flotation collars cast a shadow below the waterline.
-function deck(x, y, n) {
-  if (n >= 60) return marker(x, y < 0 ? -1 - y : y, n >> 1);
-  const scale = 0.24 + 0.76 * (n / 59) ** 1.35;
-  const u = (x + 0.5) / scale, v = (y + 0.5) / scale;
-  const width = 34 + (v + 17) * 0.32;
-  if (v >= -17 && v <= 10 && u <= width) {
-    if (v < -15.5 || u > width - 1.4 || v > 8) return 1;
-    if (v < -13 || u > width - 4) return 9;
-    if (u > width - 7 || v > 5) return 13;
-    if (u > width - 9) return 15;
-    const chevron = v - u * 0.46;
-    if (u < 23 && chevron > -12 && chevron < -6) return 9;
-    if (u < 23 && chevron > -6 && chevron < -3) return 13;
-    return v > 2 || chevron < -12 ? 15 : 14;
-  }
-  const d = u - 55;
-  if (v >= -29 && v <= 8 && Math.abs(d) < 7 - 0.007 * (v + 10) ** 2) {
-    if (v < -27 || v > 6 || Math.abs(d) > 5.5) return 1;
-    if (v < -24 || (v > -16 && v < -9) || (v > -4 && v < 0)) return 9;
-    return d < -2 ? 13 : d > 3 ? 15 : 14;
-  }
-  if (v >= 8 && v < 14 && u < 44 - (v - 8) * 0.6) return v < 12 ? 2 : 5;
-  if (v >= 6 && v < 11 && Math.abs(d) < 10 - Math.abs(v - 8)) return v < 8 ? 9 : 4;
-  return 0;
-}
 export function makeProject() {
   const ocean = Buffer.alloc(32768),
     foam = Buffer.alloc(16384),

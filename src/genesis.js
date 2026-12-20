@@ -1,7 +1,7 @@
 import { panorama } from './channel.js';
 import { track, guides, floatTile } from './bay.js';
 import { source } from './common.js';
-import { meter, marker, model } from './sprint.js';
+import { meter, deck, model } from './sprint.js';
 import { colors, waves, crest, wake, stroke } from './genesis-bay.js';
 const store = (buf, at, p) => {
   for (let i = 0; i < 64; i += 2) buf[at + (i >> 1)] = p[i] * 16 + p[i + 1];
@@ -68,8 +68,7 @@ export function makeProject() {
       );
   }
   meter((j, p) => store(actors, 359168 + 32 * j, p));
-  // One quadrant of a double annular wavefront fits 84 sprite tiles.
-  // The VDP reconstructs the other three with its native flip bits.
+  // Two 24-line strips form a half-deck. Only mirror left to right.
   for (let depth = 0; depth < 3; depth++)
     for (let i = 0; i < 32; i++) {
       const b = actors.subarray(60160 + (32 * depth + i) * 3072);
@@ -82,11 +81,10 @@ export function makeProject() {
                 b,
                 32 * index++,
                 Uint8Array.from({ length: 64 }, (_, j) =>
-                  marker(
-                    block * 32 + col * 8 + (j & 7) + 0.5,
-                    row * 24 + sub * 8 + (j >> 3) + 0.5,
-                    i,
-                    depth,
+                  deck(
+                    (block * 32 + col * 8 + (j & 7)) * 0.9,
+                    row * 24 + sub * 8 + (j >> 3) - 24,
+                    i * 2 + 1,
                   ),
                 ),
               );

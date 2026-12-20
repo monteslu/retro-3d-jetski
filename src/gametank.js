@@ -23,7 +23,7 @@ export function makeProject() {
       let row = [];
       for (let x = -58; x <= 58; x++) {
         const val = ring(x * 0.56, y, n, 1.4);
-        if (val) row.push(x & 255, [0, 0xba, 0xbf, 7][val]);
+        if (val) row.push(x & 255, [0, 0xba, 0x3e, 7][val]);
       }
       data[i++] = row.length;
       data.set(row, i);

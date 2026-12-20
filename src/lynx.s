@@ -153,7 +153,7 @@ draw:
  stz scby+1
  lda #$02
  sta pens
- lda #$79
+ lda #$e9
  sta pens+1
  stz image
  lda #$80
@@ -228,7 +228,7 @@ draw:
  sta craft+70
  lda leap
  beq @end
- lda #$79
+ lda #$e9
  sta pens+1
  lda #<drop
  sta image

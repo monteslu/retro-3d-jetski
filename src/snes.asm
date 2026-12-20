@@ -273,6 +273,26 @@ loop:
 .lift:
  lda #$95
  sta $01
+ ; Sample the two-frame ocean phase along the hull's current lane.
+ lda $00
+ lsr
+ lsr
+ lsr
+ lsr
+ sta $4b
+ lda $03
+ lsr
+ lsr
+ lsr
+ clc
+ adc $4b
+ and #$0f
+ rep #$20
+ and #$000f
+ tax
+ sep #$20
+ lda waveHeight,x
+ sta $01
  lda $43
  bne .airborne
  ; Ride up the deck during the last six phases before launch.
@@ -384,6 +404,7 @@ loop:
  and #$01
  bne .poll
  jmp loop
+waveHeight: db 149,150,152,152,150,149,147,146,147,149,150,150,149,148,147,148
 arc:
  db AIRTABLE
 depth:
@@ -629,9 +650,9 @@ wake:
  beq .ready
  dec $29
 .ready:
- lda $01
- cmp #$95
- bne .draw
+ lda $06
+ cmp #$36
+ bcs .draw
  lda $43
  bne .draw
  lda $04

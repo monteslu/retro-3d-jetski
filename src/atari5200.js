@@ -16,7 +16,7 @@ export function makeProject() {
           b = 6 - 2 * (x & 3);
         const ad = i * 8192 + 4096 + y * 32 + (x >> 2);
         if (v) views[ad] |= 3 << b;
-        views[ad + 1024] |= [0, 0, 2, 3][v] << b;
+        views[ad + 1024] |= [0, 0, 0, 3][v] << b;
       }
   }
   const sprites = Buffer.alloc(32 * 128);

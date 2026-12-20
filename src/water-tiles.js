@@ -81,6 +81,10 @@ export function bake(w, h, kind) {
   const n = 145,
     limit = msx || gb ? 256 : 378;
   const { waves, stages } = ringStages(msx ? 111 : gb ? 97 : 122, small);
+  // Recolor the stamped deck after quantization. Do not let ocean
+  // shades displace the chevron or the high-contrast orange rails.
+  if (!gb) for (const t of waves)
+    for (let i = 0; i < 64; i++) t[i] = t[i] < 3 ? 14 : t[i] >= 7 ? 9 : 5;
   const sky = [],
     water = [[], []],
     maps = [];

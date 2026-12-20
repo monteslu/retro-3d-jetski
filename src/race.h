@@ -124,7 +124,13 @@ static FAST_DRAW void run(Race *r, int steer, int gas, int carve, int turbo) {
     top = 20;
     r->heading = (dir - (side > 0 ? 38 : -38)) & 255;
   }
-  r->v += limit((gas ? top : 0) - r->v, -2, 1);
+  // Off throttle the bow sheds more speed climbing a swell. In flight
+  // retain forward momentum until contact. Down without gas is a brake.
+  int slope = swellHeight(r->phase + 5) - swellHeight(r->phase);
+  if (gas)
+    r->v += limit(top - r->v, -2, 1);
+  else if (!r->air && (carve || slope > 0 || (r->time & 1)))
+    r->v -= limit(r->v, 0, carve ? 4 : 1);
   r->x += (r->v * sine(r->heading + 64) + 256) >> 9;
   r->z += (r->v * sine(r->heading) + 256) >> 9;
   r->phase = (r->phase + 2 + (r->v >> 3)) & 255;
@@ -303,8 +309,9 @@ static FAST_DRAW void actor(const unsigned char *img, int w, int h, int x,
   }
 }
 static FAST_DRAW void paintRace(Race *r, int t) {
-  int h = r->heading, water = 119 - swellHeight(r->phase),
-      lift = r->launch ? r->air * (32 - r->air) / 6 : r->air;
+  int crest = swellHeight(r->phase), bow = swellHeight(r->phase + 6);
+  int h = r->heading, water = 119 - crest - ((bow - crest) * r->v >> 6),
+      lift = r->launch ? r->air * (32 - r->air) / 6 + r->air / 3 : r->air;
   // Project anchored objects in camera space. Draw far objects first.
   struct Obj {
     short d, x, k, c;
@@ -362,8 +369,12 @@ static FAST_DRAW void paintRace(Race *r, int t) {
 #endif
     if (list[n].k == 1)
       actor(mark, 14, 23, x, y, limit(5700 / d, 6, 69), 0, c, c == 13);
-    else if (list[n].k == 2)
-      actor(jump, 24, 9, x, y, limit(2600 / d, 3, 28), 0, 14, 0);
+    else if (list[n].k == 2) {
+      int rise = limit(3800 / d, 5, 38);
+      actor(jump, 24, 9, x, y + rise / 5, rise, 0, 14, 0);
+      if (!r->air && d < 213 && d >= 99 && mag(x - 120) < rise)
+        lift = limit((213 - d) / 4, 0, 10);
+    }
     else {
       int size = limit(3700 / d, 4, 43);
       // Widen the spray behind the other craft in perspective.

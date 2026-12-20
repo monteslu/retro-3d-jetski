@@ -8,18 +8,18 @@ import { target } from './targets.js';
 import systems from '../systems.json' with { type: 'json' };
 
 const timing = {
-  atari5200: [108, 94],
-  atari7800: [54, 47],
-  pce: [54, 47],
-  c64: [108, 94],
-  gametank: [117, 102],
-  lynx: [133, 112],
-  gb: [72, 57],
-  gbc: [48, 38],
-  gg: [96, 76],
-  sms: [96, 76],
-  msx: [96, 76],
-  msx2: [96, 76],
+  atari5200: [112, 94],
+  atari7800: [56, 47],
+  pce: [56, 47],
+  c64: [112, 94],
+  gametank: [122, 102],
+  lynx: [138, 112],
+  gb: [84, 57],
+  gbc: [56, 38],
+  gg: [108, 76],
+  sms: [108, 76],
+  msx: [108, 76],
+  msx2: [108, 76],
 };
 const ids = process.argv.slice(2);
 for (const id of ids.length ? ids : Object.keys(timing)) {

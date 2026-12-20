@@ -21,9 +21,14 @@ volatile __at(0xc036) u8 chain;
 volatile __at(0xc039) u8 azimuth;
 volatile __at(0xc03a) u8 splash;
 volatile __at(0xc034) u8 air;
-static const u8 arc[]={0,0,0,2,7,11,15,19,22,25,28,30,31,32,32,32,31,30,28,25,22,19,15,11,7,2,0};
+volatile __at(0xc03b) u8 velocity;
+volatile __at(0xc03c) u8 travel;
+volatile __at(0xc03d) signed char lean;
+static const signed char heave[]={0,1,2,2,1,0,-1,-2,-2,-1,0,1,1,0,-1,-1};
+static const u8 arc[]={0,0,0,2,7,11,15,19,22,25,28,30,31,32,32,32,31,30,28,25,22,19,16,13,10,8,6};
 
 void reset(void){
+ velocity=travel=lean=0;
  azimuth=splash=lap=chain=air=surface=gate=score=done=progress=0; x=128;y=139;tick=dive=face=flip=step=0;
  rx=16;ry=10;age=0;
 }
@@ -35,14 +40,21 @@ void swim(u8 pad){
  }else{
  signed char lane=lap==1?-lanes[gate]:lanes[gate];
  face=0;
- if((pad&4)&&x>XMIN){x-=3;face=3;}
- if((pad&8)&&x<XMAX){x+=3;face=1;}
- y=138+((tick>>1)&3)-arc[air];
+ if(pad&4){if(lean>-3)lean--;}
+ else if(pad&8){if(lean<3)lean++;}
+ else if(lean)lean+=lean<0?1:-1;
+ if(lean){int pos=x+lean;x=pos<XMIN?XMIN:pos>XMAX?XMAX:pos;face=lean<0?3:1;}
+ y=139+heave[(tick+(x>>4))&15]-arc[air];
+ if(!air && progress>41 && x+20>=128+8*lane && x<=148+8*lane)y-=progress-41;
  if(splash)splash--;
  if(air&&!--air)splash=10;
- if(gas||((progress||gate)&&!(tick&1)))progress++;
+ if(gas){if(velocity<12)velocity++;}
+ else if(pad&2)velocity=velocity>3?velocity-3:0;
+ else if(velocity && (y<139 || !(tick&1)))velocity--;
+ travel+=velocity;
+ if(travel>=12){travel-=12;progress++;}
  // Stay straight and brace with Down to drive through the splash.
- if(gas && ((splash && (pad&14)==2) || (chain>=4 && !(tick&3))))progress++;
+ if(velocity==12 && gas && ((splash && (pad&14)==2) || (chain>=4 && !(tick&3))))progress++;
  while(prev<progress && prev<48){
    u16 index=gate*48+prev++;
    signed char sign=lap==1?-1:1;
@@ -56,7 +68,7 @@ void swim(u8 pad){
    u8 target=130+8*lane;
    dive=(x+22<target||x>target+22);
    if(!dive){score++;chain++;}else chain=0;
-   if(gas && x+21>=target && x<=target+21)air=26;
+   if(x+21>=target && x<=target+21)air=26;
    progress=0;gate++;
    if(gate==12 && score>=9 && lap<2){gate=score=0;lap++;}
    if(gate>=12){done=1;surface=1;age=score<9;rx=16;ry=11;}
@@ -142,12 +154,8 @@ void compose(void){
  ld (de),a
  jr 006$
 #else
- ld a,d
- cp #0xc8
+ ; Deck tiles 256..377 always use the background palette, even offshore.
  ld a,#1
- jr nc,003$
- ld a,#9
-003$:
  ld (de),a
 #endif
 #else

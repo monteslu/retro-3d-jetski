@@ -91,7 +91,7 @@ export function bake(platform) {
   const colors = palette.map((v) => ((v >> 13) & 7) * 64 + ((v >> 21) & 7) * 8 + ((v >> 5) & 7));
   return {
     files: { 'views.bin': out },
-    game: source('slalom.s'),
+    game: source('slalom.s', 120, !c),
     main: source(platform + '.s').replace('COLORS', colors.join(',')),
     table:
       table('screenX', 160, (i) => (c ? i * 2 : Math.round(i * 1.6))) +

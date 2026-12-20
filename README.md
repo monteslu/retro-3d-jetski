@@ -2,6 +2,8 @@
 
 **Three laps, two courses, nineteen systems.** Bank through the S-bends of Breakwater Bay or race five rivals around Crater Atoll. Hit a ramp, straighten out in the air and catch the wake of the rider ahead.
 
+[Watch all 20 builds in 720p](https://github.com/monteslu/retro-3d-jetski/releases/download/v0.1.8/Reef-Rush-20-builds-720p.mp4) · [Download the games](https://github.com/monteslu/retro-3d-jetski/releases/latest/download/Reef-Rush-games.zip)
+
 **Built with [romdev](https://romdev.org/)** · [GitHub](https://github.com/monteslu/romdev) · [Discord](https://discord.gg/y7fBeNWBrX)
 
 We used romdev to build the games, drive the courses and capture the screenshots and videos. Reef Rush brings the [Ridge](https://github.com/monteslu/retro-3d-ridge) camera experiments and [Water](https://github.com/monteslu/retro-3d-water) wave effects to a racing game inspired by [Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/).
@@ -39,6 +41,8 @@ All footage comes from romdev emulators. The Macintosh builds use the romdev pre
 
 ## Controls
 
+Ease off the throttle to coast into a bend. Hold Down without gas to slow down faster. Carry speed up the ramp and straighten the ski before landing.
+
 ### Crater Atoll
 
 **Start with [Game Boy Advance](downloads/JetSki-gba.gba).** Race five rivals for three laps. Follow the indicator above the horizon and pass each buoy on the side shown by its arrow. Keep red buoys on your right and yellow on your left. Five clean passes charge the turbo. Miss a buoy and you lose the chain. Hit the striped ramps at speed for big air.
@@ -55,7 +59,7 @@ All footage comes from romdev emulators. The Macintosh builds use the romdev pre
 
 Release gas after the finish and press it again to retry. Steering assist pulls you back toward the course. On GBA tap B once the meter fills. On Mac and Amiga holding the turbo button spends a charge as soon as it becomes available.
 
-The [race engine](src/race.h) uses world coordinates, a fixed-point heading, depth-sorted projection and computer riders following the 256-point racing line. The [course](src/atoll.json) contains 29 buoy positions and 11 ramps from the Cartwheel game. Every third buoy moves onto the centerline, so you need to choose a side to keep your streak. The GBA turns a panoramic skyline with the camera and samples the same pair of swells for hull lift and water highlights. Amiga and Macintosh project the same banks as GBA using eight-pixel strips over an independently animated sea. Buoyancy is simplified. This version has a single course and single-player racing.
+The [race engine](src/race.h) uses world coordinates, a fixed-point heading, depth-sorted projection and computer riders following the 256-point racing line. The [course](src/atoll.json) contains 29 buoy positions and 11 ramps from the Cartwheel game. Every third buoy moves onto the centerline, so you need to choose a side to keep your streak. The GBA turns a panoramic skyline with the camera and samples the same pair of swells for hull lift and water highlights. Amiga and Macintosh project the same banks as GBA using eight-pixel strips over an independently animated sea. The slope of the swell lifts the bow as you climb. The wider ramp decks help you line up a jump while turning. This version has a single course and single-player racing.
 
 ### Sprint
 
@@ -80,7 +84,7 @@ In Sprint, the [shoreline generator](src/channel.js) bakes the cliffs, sandy edg
 
 Crater Atoll projects the [two banks](src/coast.js) as you steer. The GBA draws two pixels at a time. [Amiga and Mac](src/inlet.h) draw wider columns to fit their rendering budgets. All three use waterline depth to hide distant objects around bends. The computer versions update more slowly than the GBA.
 
-[Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/) inspired the use of precomputed views and shared graphics. Each port adapts the idea to its hardware. SNES runs in **Mode 1**. It selects one of 128 tilemaps built from a shared shoreline dictionary. Genesis also has 128 shoreline maps. The two machines project guide floats ahead of the ski using tables baked from the course. On machines with bitmap displays, the game selects strips or banks of pixels instead of indexing a hardware tilemap. The controller, gate tests, jump timing and race results run in the game.
+[Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/) inspired the use of precomputed views and shared graphics. Each port adapts the idea to its hardware. SNES runs in **Mode 1**. It selects one of 128 tilemaps built from a shared shoreline dictionary. Genesis also has 128 shoreline maps. Both draw raised ramps by mirroring half of the deck and use the swell under the ski to vary its ride height. The two machines project guide floats ahead of the ski using tables baked from the course. On machines with bitmap displays, the game selects strips or banks of pixels instead of indexing a hardware tilemap. The controller, gate tests, jump timing and race results run in the game.
 
 ## Code by system
 
@@ -219,7 +223,9 @@ Use Node 24 or later and a running romdev server. The scripts default to http://
 ```sh
 node scripts/build.js gba
 node scripts/play.js gba --video
+node scripts/check-glide.js
 node scripts/check-landing.js
+node scripts/play.js atari2600 --win
 node scripts/play.js gba --win
 node scripts/play.js nes --win
 node scripts/play.js nes --finish
@@ -233,7 +239,11 @@ The build command accepts any identifier in [systems.json](systems.json). The pl
 
 Run `node scripts/previews.js` with FFmpeg and ffprobe installed to regenerate and verify the GIFs from the romdev recordings.
 
+Run `python3 scripts/showcase.py` to assemble the 110-second reel from the recordings in `downloads/`. The script uses FFmpeg with drawtext and the Lato Black and Heavy fonts in `/usr/share/fonts/truetype/lato/`. It keeps the original game speed and audio.
+
 ## Replaying the races
+
+`node scripts/check-glide.js` reads speed from emulator memory on 15 builds and checks acceleration, coasting and coming to rest.
 
 `node scripts/check-landing.js` compares controller replays on twelve Sprint builds. It checks that both runs show the same takeoff and that holding Down through the spray changes the exit frame.
 

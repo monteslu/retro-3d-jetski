@@ -19,12 +19,20 @@ lapNo=$b4
 charge=$b5
 helm=$b6
 scene=$b9
+trim=$ba
+leanStep=$bb
+leanFrac=$bc
 oldHelm=$b7
 burst=$b8
 init:
  lda #0
+ sta trim
+ sta leanFrac
  sta helm
  sta scene
+ lda #4
+ sta leanStep
+ lda #0
  sta burst
  lda #0
  sta lapNo
@@ -66,28 +74,54 @@ retry:
  bne impact
  jmp init
 driving:
- lda #3
- sta face
+ ; Half-pixel steering. A released stick unwinds over four ticks.
  lda buttons
  and #2
  beq :+
- lda #6
- sta face
- lda swX
- cmp #141
- bcs :+
- inc swX
- inc swX
+ lda leanStep
+ cmp #8
+ bcs slideSki
+ inc leanStep
+ bne slideSki
 : lda buttons
  and #8
- beq :+
- lda #0
- sta face
- lda swX
- cmp #19
+ beq easeSki
+ lda leanStep
+ beq slideSki
+ dec leanStep
+ jmp slideSki
+easeSki:
+ lda leanStep
+ cmp #4
+ beq slideSki
  bcc :+
- dec swX
- dec swX
+ dec leanStep
+ bne slideSki
+: inc leanStep
+slideSki:
+ ldx leanStep
+ lda leanPose,x
+ sta face
+ txa
+ clc
+ adc leanFrac
+ lsr
+ tax
+ lda #0
+ rol
+ sta leanFrac
+ txa
+ clc
+ adc swX
+ sec
+ sbc #2
+ cmp #18
+ bcs :+
+ lda #18
+: cmp #143
+ bcc :+
+ lda #142
+: sta swX
 : lda burst
  beq :+
  dec burst
@@ -117,9 +151,38 @@ driving:
  ldx #16
  stx burst
 : sta swY
+ ; Lift the bow as the hull reaches the sloping deck.
+ lda swDir
+ bne noLip
+ lda swAge
+ cmp #224
+ bcc noLip
+ lda swX
+ sec
+ sbc ringX
+ clc
+ adc #16
+ cmp #33
+ bcs noLip
+ lda swAge
+ sec
+ sbc #224
+ lsr
+ lsr
+ sta trim
+ lda swY
+ sec
+ sbc trim
+ sta swY
+noLip:
  lda buttons
  and #17
  beq coast
+ lda power
+ beq accelerate
+ lda swTime
+ and #1
+ bne roll
  lda charge
  cmp #4
  lda power
@@ -138,9 +201,22 @@ accelerate:
 coast:
  lda power
  beq stop
- cmp #3
- bcc roll
+ lda buttons
+ and #4
+ bne shed
+ lda swY
+ cmp #143
+ bcs :+
+ lda swTime
+ and #CLIMB_MASK
+ beq shed
+ bne roll
+: lda swTime
+ and #GLIDE_MASK
+ bne roll
+shed:
  dec power
+ beq stop
 roll:
  ; Straighten and tuck through the spray. Add thrust before the normal
  ; carry check so a fast landing still crosses the next timing line.
@@ -191,9 +267,6 @@ cross:
  bcc :+
  cmp #38
  bcs :+
- lda power
- cmp #4
- bcc :+
  lda #32
  sta swDir
 : inc hits
@@ -255,7 +328,7 @@ finish:
  lda #15
 : sta swell
  rts
-jumpArc: .byte 0,0,0,0,3,7,11,15,18,21,24,26,28,30,31,32,33,33,33,32,31,30,28,26,24,21,18,15,11,7,4,2,0
+jumpArc: .byte 0,0,0,0,3,7,11,15,18,21,24,26,28,30,31,32,33,33,33,32,31,30,28,26,24,21,18,15,15,13,11,9,7
 approach: .byte 69,70,71,72,73,74,75,76,77,79,81,83,85,87,89,91,93,95,97,99,102,105,108,111,114,117,120,124,128,132,136,140
 splashPose: .byte 5,4,2,1
 course: .byte 80,64,88,96,80,72,88,96,72,64,80,88
@@ -324,4 +397,5 @@ aim:
  lda #100
 : sta ringX
  rts
+leanPose: .byte 0,0,0,3,3,3,6,6,6
 bob: .byte 145,143,141,141,142,144,146,149,149,148,145,144,143,144,146,147

@@ -142,7 +142,29 @@ EndWait
     rts
 Race
     ldx air
-    beq OnWater
+    bne InFlight
+    lda tick
+    lsr
+    lsr
+    lsr
+    lsr
+    tax
+    lda SeaLift,x
+    sta ty
+    lda spin
+    cmp #38
+    bcc OnWater
+    lda tx
+    sec
+    sbc waveX
+    clc
+    adc #4
+    cmp #25
+    bcs OnWater
+    lda #27
+    sta ty
+    bne OnWater
+InFlight
     dec air
     bne Falling
     lda #16
@@ -286,8 +308,10 @@ Finish
 Lost
     sta spin
     rts
+SeaLift
+    .byte 29,29,28,28,29,29,29,30,30,29,29,28,29,29,30,29
 Arc
-    .byte 29,28,27,27,26,25,25,24,23,23,22,22,22,21,21,21,21,20,20,20,20,20,20,20,20,20,21,21,21,21,22,22,22,23,23,24,25,25,26,27,27,28,29
+    .byte 29,28,27,27,26,25,25,24,23,23,22,22,22,21,21,21,21,20,20,20,20,20,20,20,20,20,21,21,21,21,22,22,22,23,23,24,25,25,26,26,27,27,27
 TurnOffset
     .byte 0,11,22,33,44,55,66
 Line

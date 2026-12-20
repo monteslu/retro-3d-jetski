@@ -92,7 +92,7 @@ try {
     for (let i = 0; i < (platform === 'gbc' ? 11 : 7); i++) {
       const dx = bends[i % 6] + shift(i) / (gb ? 1 : 2),
         tick = gb ? (platform === 'gb' ? 3 : 2) : 2;
-      const duration = tick * (gb ? (i < 4 ? 24 : 20) : i < 4 ? 48 : 39);
+      const duration = tick * ((i === 0 ? (gb ? 4 : 6) : 0) + (gb ? (i < 4 ? 24 : 20) : i < 4 ? 48 : 39));
       const steer = Math.min(duration - tick, tick * Math.round(Math.abs(dx) * (gb ? 0.5 : 2 / 3)));
       if (steer) route.push(step(steer, 'a', 'up', dx > 0 ? 'right' : 'left'));
       route.push(step(duration - steer, 'a', 'up'));
@@ -103,7 +103,7 @@ try {
     const scale = ticks[platform];
     route = [];
     for (let i = 0; i < Math.ceil(12 / scale) + 1; i++) {
-      const duration = Math.round((i === 0 ? 54 : i < 4 ? 52 : 43) * scale),
+      const duration = Math.round((i === 0 ? 56 : i < 4 ? 52 : 43) * scale),
         turn = bends[i % 6] + shift(i) / 2;
       const steer = Math.round(Math.abs(turn) * scale),
         coast = Math.floor((duration - steer) / 2);
@@ -156,7 +156,7 @@ try {
       snes = platform === 'snes';
     route = [];
     for (let i = 0; i < (win ? 36 : nes ? 12 : 6); i++) {
-      const duration = nes ? (i === 0 ? 54 : i < 4 ? 52 : 43) : snes && !i ? 136 : i < 4 ? 120 : 96;
+      const duration = nes ? (i === 0 ? 56 : i < 4 ? 52 : 43) : !i ? 136 : i < 4 ? 120 : 96;
       const diff =
         bends[i % 6] * (i >= 12 && i < 24 ? -1 : 1) + (nes ? 0 : snes ? shift(i) * 0.6875 : shift(i));
       const distance = Math.round(Math.abs(diff) * (nes ? 1 : snes ? 2 : 3));
@@ -188,15 +188,15 @@ try {
     // Each character holds A and the indicated direction for 16 frames.
     // Pulse turbo every third input. No savestates or memory writes.
     const line = [
-      '............................L..L.R................R..LRR.LRRLLRR......L.',
-      '.RLLRRLLR......RLL..LR.............L...R.LRRLLRRLL....R..L....L.........',
-      '........L..L.R..R..........RLLRRR.LR....................L.LR.R......L...',
-      '........................LRRLL....RLL........R..LRRLLRR........LRL..RLLRR',
-      'LL.RLL......RL....L......L.................L..L.R..............R.L....LR',
-      '..........L..R...........RLLRRR.LRRLL.............LR..L...LRR........L..',
-      '........................L...RLL.RLLRRLLRRRL..L......RL...L...L...RLL....',
-      '..LRRLR...LR............LRL..RLLRRLL.......R...L.....LRRLL.....L..RL....',
-      '........RRLL....L....RLLRRLLL..RLL.....L.......',
+      '............................L...LRR...............R..LRRLLRR..........L.',
+      '.RLL......LRR.LRRLLLRRLL.RLL........L..LRR.......LRR.RL..L....LRRLL.....',
+      '.L...R.........R.LRRR.....L...........LLR.R.L....L........RLLRR.LRRLL...',
+      '....L....RLL........R..LRRLLRR.........L..LRR.....L.RLL..R...L..........',
+      '...LRL..RL.....LRRLLRRRLL.L...............L..RL............RR..L...L.RLL',
+      '.RLL.RLLLRR..L.RLLLRRLL...............................L..LRR....RL...LR.',
+      '.....RRLL.........R....L...LRR.L.RLL.RLLRR....L....LRRLLL....LRL..RLLRR.',
+      '....LR.....R.....LR....................LLR..RL.............R......L.....',
+      '.....L...R.L.....L.......',
     ].join('');
     route = Array.from(line, (d, i) =>
       step(16, 'a', ...(i % 3 === 1 ? ['b'] : []), ...(d === '.' ? [] : [d === 'L' ? 'left' : 'right'])),
@@ -211,6 +211,21 @@ try {
   if (win) {
     if (!['gba', 'snes', 'nes', 'genesis', 'atari2600'].includes(platform))
       throw Error('No winning replay recorded for this target');
+    let raceAddress;
+    if (platform === 'gba') {
+      const signature = 'a0fbffffb00400000d00000000000000';
+      for (let offset = 0; offset < 32768; offset += 4096) {
+        const data = await call('memory', {
+          op: 'read', region: 'gba_iwram', offset, length: 4096, inline: true,
+        });
+        const pos = data.hex.indexOf(signature);
+        if (pos >= 0) {
+          raceAddress = offset + pos / 2;
+          break;
+        }
+      }
+      assert.ok(Number.isInteger(raceAddress), 'GBA race state not found');
+    }
     let cursor = 0;
     for (const end of checkpoints) {
       await seq(...route.slice(cursor, end));
@@ -245,6 +260,17 @@ try {
       const state = await skiState();
       assert.deepEqual([state[4], state[1], state[5], state[2]], [3, 7, 7, 1]);
       console.log('Atari 2600 acceleration, coast, stop, braking and three laps passed');
+    }
+    if (platform === 'gba') {
+      // Locate the live Race struct via the reset coordinates before playback
+      // rather than pinning a compiler-dependent address in the replay.
+      const r = await call('memory', {
+        op: 'read', region: 'gba_iwram', offset: raceAddress, length: 56, inline: true,
+      });
+      const data = Buffer.from(r.hex, 'hex');
+      assert.equal(data.readInt32LE(48), 1, 'GBA race still running');
+      assert.equal(data.readInt32LE(52), 1, 'GBA replay lost the lead');
+      console.log('GBA completed three laps in first place');
     }
     await shot('win');
     if (platform === 'snes') {

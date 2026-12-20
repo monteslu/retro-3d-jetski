@@ -29,6 +29,7 @@ foamPhase=$c1
 turn=$c2
 aheadX=$c3
 farX=$c4
+engineTick=$c7
 init:
  lda #0
  ldx #38
@@ -38,6 +39,8 @@ init:
  lda #80
  sta swX
  sta ringX
+ lda #0
+ sta engineTick
  lda #16
  sta bankAngle
  lda #128
@@ -61,12 +64,18 @@ retry:
  jmp init
 : rts
 drive:
+ inc engineTick
  lda impactAge
  beq :+
  dec impactAge
 : lda buttons
  and #17
  beq coast
+ lda power
+ beq gas
+ lda engineTick
+ and #1
+ bne steer
  lda charge
  cmp #4
  lda power
@@ -82,8 +91,21 @@ gas:
 coast:
  lda power
  beq settle
- cmp #3
- bcc steer
+ lda buttons
+ and #4
+ bne brakeSki
+ ; Steeper water slows the ski sooner than a downhill glide.
+ lda waterline
+ cmp #186
+ bcs :+
+ lda engineTick
+ and #3
+ beq brakeSki
+ bne steer
+: lda engineTick
+ and #7
+ bne steer
+brakeSki:
  dec power
 steer:
  lda buttons

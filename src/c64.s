@@ -95,7 +95,7 @@ high=$23
  lda #$18
  sta $d016
  ldx #6
-: lda #3
+: lda #8
  sta $d027,x
  dex
  bpl :-

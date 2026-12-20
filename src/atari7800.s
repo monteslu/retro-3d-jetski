@@ -107,7 +107,15 @@ prepare:
  sta ptr+1
  lda #0
  sta ptr
+ ; The upper 88 lines use the heading bank, the lower field uses
+ ; the gate bank. Keep even the tallest buoy below that split.
+ ; Compress far depths while preserving the original takeoff line.
  lda ringY
+ sec
+ sbc #69
+ lsr
+ clc
+ adc #104
  lsr
  lsr
  lsr
@@ -166,7 +174,7 @@ zone:
  lda offsets,x
  sta (ptr),y
  iny
- lda #226
+ lda #194
  sta (ptr),y
  iny
  lda #$b0
@@ -288,7 +296,7 @@ headBanks:
 
 colors:
  .byte $86,$98,$9e,0,$98,$ab,$0e,0,$98,$ac,$0e,0,$c4,$ac,$0e,0
- .byte $86,$c6,$0e,0,$00,$36,$0e,0,$80,$86,$ac,0,$72,$ae,$0f,0
+ .byte $86,$c6,$0e,0,$00,$36,$0e,0,$80,$36,$0e,0,$72,$ae,$0f,0
 empty: .byte 0,0
 .macro list base
  .byte 15,>empty,<empty

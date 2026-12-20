@@ -1,11 +1,13 @@
 import { rider } from './art.js';
 import { source as read } from './common.js';
 import { track } from './bay.js';
-export function source(name, views = 120) {
+export function source(name, views = 120, fullRate = false) {
   if (name !== 'slalom.s') return read(name);
   const { direction, lead } = track(16);
   return (
-    read(name) +
+    read(name)
+      .replace('CLIMB_MASK', fullRate ? '3' : '1')
+      .replace('GLIDE_MASK', fullRate ? '7' : '3') +
     table('headings', 192, (i) => direction[i]) +
     table('progressView', 192, (i) => Math.floor((i * views) / 192)) +
     table('bends', 192, (i) => Math.round(lead[i] * 0.51))
@@ -78,11 +80,11 @@ export function ring(x, y, n, ratio = 1) {
     dy = y / k;
   // Floating kicker. The rails spread toward the camera, framing a white chevron.
   const u = Math.abs(x) / k;
-  if (dy >= -8 && dy <= 8 && u < 18 + dy * 0.38)
-    return dy < -6 ||
+  if (dy >= -11 && dy <= 8 && u < 19 + dy * 0.36)
+    return dy < -9 ||
       dy > 6 ||
-      u > 16 + dy * 0.38 ||
-      Math.abs(dy + 4 - u * 0.45) < 1.45 ||
+      u > 17 + dy * 0.36 ||
+      Math.abs(dy + 6 - u * 0.45) < 1.65 ||
       (u < 8 && Math.abs(dy - 1 - u * 0.42) < 1.3)
       ? 3
       : 2;

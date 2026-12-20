@@ -49,7 +49,7 @@ export function makeProject() {
     asm += '.segment "V' + i + '"\n.incbin "views.bin", ' + i * 16384 + ',16384\n';
   asm +=
     source('atari7800.s') +
-    source('slalom.s', 128) +
+    source('slalom.s', 128, true) +
     table('sprLo', 64, (i) => (i % 12) * 20) +
     table('sprHi', 64, (i) => 192 + ((i / 12) | 0) * 8);
   return {

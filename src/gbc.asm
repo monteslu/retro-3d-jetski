@@ -28,6 +28,9 @@ IF !DEF(DMG)
  stop
 ENDC
 DEF Xpos EQU $c000
+DEF Thrust EQU $c019
+DEF Travel EQU $c01a
+DEF Lean EQU $c01b
 DEF Ypos EQU $c001
 DEF Face EQU $c002
 DEF Dive EQU $c003
@@ -129,6 +132,10 @@ Reset:
  ld [Dive],a
  ld [SplashSize],a
  ld [$c018],a
+ ld [Thrust],a
+ ld [Travel],a
+ ld a,2
+ ld [Lean],a
  ld a,32
  ld [$c010],a
  ld a,106
@@ -146,26 +153,52 @@ Loop:
  ld [$c015],a
  xor a
  ld [Face],a
- ld hl,Xpos
+ ld hl,Lean
  bit 0,b
  jr z,.left
  ld a,[hl]
- cp 148
- jr nc,.left
+ cp 4
+ jr nc,.slide
  inc [hl]
- inc [hl]
- ld a,1
- ld [Face],a
+ jr .slide
 .left
  bit 1,b
- jr z,.up
+ jr z,.ease
  ld a,[hl]
- cp 12
- jr c,.up
+ or a
+ jr z,.slide
  dec [hl]
+ jr .slide
+.ease
+ ld a,[hl]
+ cp 2
+ jr z,.up
+ jr c,.recover
  dec [hl]
+ jr .slide
+.recover
+ inc [hl]
+.slide
+ ld a,[hl]
+ cp 2
+ jr z,.up
+ ld a,1
+ jr nc,.leaning
  ld a,3
+.leaning
  ld [Face],a
+ ld a,[Xpos]
+ add [hl]
+ sub 2
+ cp 11
+ jr nc,.bound
+ ld a,11
+.bound
+ cp 150
+ jr c,.saveX
+ ld a,149
+.saveX
+ ld [Xpos],a
 .up
  ld a,$10
  call Pad
@@ -178,18 +211,26 @@ Loop:
  ld a,[SplashSize]
  or a
  jr nz,.idle
- ld a,[$c00a]
- ld hl,Age
- or [hl]
+ ld hl,Thrust
+ ld a,[hl]
+ or a
  jp z,.gate
+ bit 3,b
+ jr z,.glide
+ dec [hl]
+ jr z,.motion
+ dec [hl]
+ jr .motion
+.glide
+ ld a,[Ypos]
+ cp 112
+ jr c,.drag
  ld a,[Tick]
  and 1
- jr nz,.coast
- xor a
- ld [$c015],a
- jr .gas
-.coast
- jp .gate
+ jr nz,.motion
+.drag
+ dec [hl]
+ jr .motion
 .idle
  ld a,1
  ld [$c00c],a
@@ -201,6 +242,21 @@ Loop:
  ld a,[SplashSize]
  or a
  jp nz,.compose
+ ld hl,Thrust
+ ld a,[hl]
+ cp 8
+ jr nc,.motion
+ inc [hl]
+.motion
+ ld a,[Travel]
+ add [hl]
+ cp 8
+ jr nc,.moving
+ ld [Travel],a
+ jp .gate
+.moving
+ sub 8
+ ld [Travel],a
  call Turn
  ld hl,Age
  ; Drive through the landing spray with Down and the throttle.
@@ -308,12 +364,38 @@ Loop:
  add 7
  ld [Ry],a
  ld a,[Tick]
- and 3
- add 112
+ and 15
+ ld e,a
+ ld d,0
+ ld hl,Heave
+ add hl,de
+ ld a,[hl]
  ld b,a
  ld a,[$c00d]
  or a
- jr z,.level
+ jr nz,.aloft
+ ld a,[Age]
+ cp 21
+ jr c,.level
+ ld a,[Rx]
+ add a
+ add a
+ add a
+ ld c,a
+ ld a,[Xpos]
+ sub c
+ add 14
+ cp 29
+ jr nc,.level
+ ld a,[Age]
+ sub 20
+ add a
+ ld c,a
+ ld a,b
+ sub c
+ ld b,a
+ jr .level
+.aloft
  dec a
  ld [$c00d],a
  or a
@@ -515,6 +597,7 @@ GateLane:
  ret
 Lanes:
  db 0,-2,1,2,0,-1,1,2,-1,-2,0,1
+Heave: db 112,113,114,115,115,114,113,111,110,110,111,112,113,113,112,111
 Turn:
  ld a,[$c00a]
  ld e,a
@@ -725,5 +808,5 @@ Colors:
 Attributes:
  INCBIN "attributes.bin"
 
-Arc: db 0,3,9,14,18,21,23,23,22,20,16,12,6,1
+Arc: db 0,3,9,14,18,21,23,23,22,20,17,13,9,6
 Course: db 10,6,13,10,15,9,5,10,14,8,12,6

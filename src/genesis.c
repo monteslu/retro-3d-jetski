@@ -126,6 +126,8 @@ int main(bool hard) {
   u16 age = 0, was = 0, tick = 0, dir = 0, dive = 0, view = 1, phase = 0;
   u16 gate = 0, hits = 0, done = 0, gas = 0;
   int section = 0, bearing = 0;
+  int speed = 0, travel = 0, lean = 0, trim = 0;
+  static const signed char heave[] = {0,1,2,3,3,2,0,-2,-3,-2,-1,0,1,1,0,-1};
   DMA_doDma(DMA_VRAM, (void *)(actors + 360160), 0xf000, 64, 2);
   u16 lap = 0, chain = 0, air = 0, surge = 0, visible = 0;
   s16 sx0 = 0, sx1 = 0, sx2 = 0, sy0 = 0, sy1 = 0, sy2 = 0;
@@ -142,12 +144,15 @@ int main(bool hard) {
         done = 2;
       else if (done == 2) {
         lap = chain = air = surge = gate = hits = done = age = dive = 0;
-        section = bearing = 0;
+        section = bearing = speed = travel = lean = trim = 0;
         x = 160;
       }
     } else {
-      dir = dx > 0 ? 2 : dx < 0 ? 6 : 0;
-      x += dx * 2;
+      lean += (lean < dx * 8) - (lean > dx * 8);
+      dir = lean > 1 ? 2 : lean < -1 ? 6 : 0;
+      trim += lean;
+      x += trim >> 2;
+      trim &= 3;
       if (air && !--air) {
         // Touch down straight for an exit burst.
         surge = !dx && dy > 0 ? 24 : 0;
@@ -159,14 +164,23 @@ int main(bool hard) {
         x = 16;
       if (x > 304)
         x = 304;
-      y = 159 + ((tick >> 2) & 3) - ((air * (56 - air)) >> 4);
+      int wave = heave[((view / 3) + (x >> 5)) & 15];
+      y = 160 + wave - ((air * (56 - air)) >> 4) - air / 5;
+      if (!air && age >= 54 && x + 36 >= ax && x <= ax + 36)
+        y -= (age - 53) * 2;
       if (surge)
         surge--;
       static const signed char lanes[12] = {0,  -48, 24,  48,  0, -24,
                                             24, 48,  -24, -48, 0, 24};
       int post = 160;
-      if (gas && (surge || !(tick & 1) || (chain >= 4 && (tick & 7) == 1)) &&
-          ++age) {
+      int top = chain >= 4 ? 40 : 32;
+      if (gas) speed += (speed < top) - (speed > top);
+      else if (dy > 0) speed = speed > 3 ? speed - 3 : 0;
+      else if (speed && !(tick & 1)) --speed;
+      travel += surge && gas ? 64 : speed;
+      if (travel >= 64) {
+        travel -= 64;
+        ++age;
         x -= forces[section] * (lap == 1 ? -3 : 3);
         if (x < 18)
           x = 18;
@@ -250,13 +264,13 @@ int main(bool hard) {
       life1++;
     if (life2 < 32)
       life2++;
-    for (int q = 0; q < 4; q++) {
+    for (int q = 0; q < 2; q++) {
       u16 tile = 1420;
       for (int row = 0; row < 2; row++)
         for (int col = 0; col < 4; col++) {
           s16 width = col == 3 ? 16 : 32;
           s16 xx = ax + ((q & 1) ? -32 * col - width : 32 * col);
-          s16 yy = ay + ((q & 2) ? -24 * row - 24 : 24 * row);
+          s16 yy = ay - 24 + 24 * row;
           if ((visible & (1 << (row * 4 + col))) && xx < 320 &&
               xx + width > 0 && yy < 224 && yy >= 50) {
             u16 *p = sat + (num << 2);
