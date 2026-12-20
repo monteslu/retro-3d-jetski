@@ -30,6 +30,8 @@ turn=$c2
 aheadX=$c3
 farX=$c4
 engineTick=$c7
+cruiseView=$c8
+selectLatch=$c9
 init:
  lda #0
  ldx #38
@@ -41,6 +43,8 @@ init:
  sta ringX
  lda #0
  sta engineTick
+ sta cruiseView
+ sta selectLatch
  lda #16
  sta bankAngle
  lda #128
@@ -64,6 +68,19 @@ retry:
  jmp init
 : rts
 drive:
+ ; Select toggles a higher chase camera independently of steering.
+ lda pad
+ and #$20
+ beq @latch
+ cmp selectLatch
+ beq @latch
+ pha
+ lda cruiseView
+ eor #72
+ sta cruiseView
+ pla
+@latch:
+ sta selectLatch
  inc engineTick
  lda impactAge
  beq :+
@@ -362,7 +379,29 @@ bearingReady:
  cmp #72
  bcc :+
  sbc #72
-: sta pan
+: ldy swDir
+ cpy #4
+ bcc @cruise
+ cpy #29
+ bcs @cruise
+ clc
+ adc #72
+ ldy cruiseView
+ bne @high
+ ldy swDir
+ cpy #10
+ bcc @ground
+ cpy #23
+ bcs @ground
+@high:
+ clc
+ adc #72
+ jmp @ground
+@cruise:
+ clc
+ adc cruiseView
+@ground:
+ sta pan
  lda swAge
  lsr
  lsr

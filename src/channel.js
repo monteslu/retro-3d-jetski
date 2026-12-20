@@ -4,9 +4,9 @@ import { quantize } from './ridge-tiles.js';
 import { heading, skyPixel } from './bay.js';
 const { sin, cos, round, min, max, PI } = Math;
 const tau = 2 * PI;
-export function channel(buf, w, h, phase, rows, azimuth = heading(phase * 12)) {
+export function channel(buf, w, h, phase, rows, azimuth = heading(phase * 12), camera = null) {
   if (rows > h || buf.length !== w * h) throw Error('Invalid shoreline bounds');
-  const skyline = round(rows * 0.54);
+  const skyline = round(rows * (camera ? 0.40 - camera.lift * 0.075 : 0.54));
   const t = tau * phase;
   for (let y = 0; y < rows; y++)
     for (let x = 0; x < w; x++) {
@@ -35,17 +35,25 @@ export function channel(buf, w, h, phase, rows, azimuth = heading(phase * 12)) {
       const bluff = 0.5 + 0.27 * cos(4 * a + side * 2) + 0.2 * sin(9 * a - side) + 0.13 * sin(19 * a);
       const jag = sin(a * 39 + side) + 0.48 * sin(a * 91) + 0.24 * sin(a * 193);
       depth *= 1 + 0.1 * jag;
-      const foot = min(rows - 3, round(skyline + depth * (rows - skyline) * 1.22));
-      const high = max(1, depth * rows * (0.31 + bluff * 0.78));
+      // In the chase view the beaches wrap around the outer edge of
+      // the frame. Looking down from a jump reveals more water.
+      if (camera) depth *= 1.12 - camera.lift * 0.19;
+      const reach = depth * 1.22;
+      const foot = min(rows - 3, round(skyline + (rows - skyline) *
+        (camera && reach > 0.8 ? 0.8 + 0.18 * Math.tanh((reach - 0.8) / 0.18) : reach)));
+      if (camera) camera.edge[x] = Math.max(camera.edge[x], foot);
+      const high = max(1, depth * rows * (0.31 + bluff * 0.78) * (camera ? 0.94 - camera.lift * 0.25 : 1));
       const top = round(foot - high * (1 + 0.065 * jag + 0.028 * sin(a * 324)));
       const sand = max(1, round((1 - bluff) * high * 0.28));
       for (let y = max(0, top); y <= foot; y++) {
         const z = (foot - y) / high;
         const crease = cos(a * 81 + z * 2) + 0.34 * sin(a * 144 - z * 3) + 0.33 * sin(15 * z + sin(a * 33));
+        const fissure = camera ? 0.55 * sin(z * 15 + a * 53 + 1.7 * sin(a * 19)) +
+          0.37 * cos(z * 29 - a * 31 + 1.3 * cos(a * 73)) : 0;
         let c;
         if (y > foot - sand) c = y == foot ? 9 : 13;
         else if (z > 0.74 + 0.07 * sin(a * 52)) c = crease + 0.8 * jag > 0.7 ? 12 : crease > -0.6 ? 11 : 10;
-        else c = crease + jag * 0.43 > 0.85 ? 12 : crease > -0.02 ? 11 : 10;
+        else c = crease + jag * 0.43 + fissure > 0.85 ? 12 : crease + fissure > -0.02 ? 11 : 10;
         buf[y * w + x] = c;
       }
       if (foot + 1 < rows) buf[(foot + 1) * w + x] = previous !== foot ? 8 : 6;

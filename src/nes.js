@@ -1,3 +1,4 @@
+import { quantize } from './ridge-tiles.js';
 import { channel } from './channel.js';
 import { courseView } from './bay.js';
 import { ocean, surface } from './nes-ocean.js';
@@ -13,41 +14,58 @@ export function makeProject() {
         for (let p = 0; p < 2; p++) chr[16 * id + 8 * p + y] |= ((v >> p) & 1) << (7 - x);
       }
   }
-  // Four quadrants each carry the same 12 sea states, with 18 different
-  // sky strips. The two indices can advance independently in MMC5 ExRAM.
+  // The nametable supplies the low 8 pattern bits. Each matching
+  // cell can select from 60 background banks through ExRAM, leaving
+  // banks 0..3 for riders, gates and the moving dock.
+  const slots = Array.from({ length: 256 }, () => ({ water: new Map(), coast: [[],[],[]] }));
+  const water = [];
   for (let f = 0; f < 12; f++) {
     const { ink, pal } = ocean(f / 12);
+    water.push(ink);
     for (let x = 0; x < 64; x++)
       maps[f * 1024 + 960 + x] = Math.round(8 - 6 * surface(x * 4, 184, (f * Math.PI) / 6));
-    for (let j = 384; j < 960; j++) {
-      // The unused half of every second shoreline bank holds the first four water rows.
-      const bank = j < 512 ? 29 + 2 * f : 2 + 2 * f + (j >> 8),
-        base = (j % 32) * 8 + (j >> 5) * 2048;
-      maps[f * 1024 + j] = bank + 64 * pal[j];
-      for (let page = 0; page < 4; page++)
-        put((page * 64 + bank) * 256 + (j & 255), (x, y) => ink[base + y * 256 + x]);
+    for (let j = 480; j < 960; j++) {
+      const slot = slots[j & 255], base = (j % 32) * 8 + (j >> 5) * 2048;
+      const raw = Buffer.from(Array.from({length:64}, (_, k) => ink[base + (k >> 3) * 256 + (k & 7)]));
+      const key = raw.toString('hex');
+      if (!slot.water.has(key)) {
+        const bank = 4 + slot.water.size;
+        slot.water.set(key, bank);
+        put(bank * 256 + (j & 255), (x, y) => raw[y * 8 + x]);
+      }
+      maps[f * 1024 + j] = slot.water.get(key) + 64 * pal[j];
     }
   }
-  for (let h = 0; h < 72; h++) {
-    const inlet = channel(new Uint8Array(256 * 96), 256, 96, h / 72, 96);
-    const p = h % 18,
-      page = (h / 18) | 0,
-      base = 28 + p * 2;
-    for (let j = 0; j < 384; j++) {
-      const bank = base + (j >> 8);
+  // Two stepped elevations above the normal chase camera. Preserve
+  // all 72 headings during flight so the banks never jump sideways.
+  for (let h = 0; h < 216; h++) {
+    const camera = {lift: Math.floor(h / 72) / 2, edge: new Uint8Array(256)};
+    const inlet = channel(new Uint8Array(256 * 120), 256, 120, (h % 72) / 72, 120, undefined, camera);
+    const offset = 65536 + h * 512;
+    for (let col = 0; col < 32; col++)
+      maps[offset + 480 + col] = camera.edge[col * 8 + 4];
+    for (let j = 0; j < 480; j++) {
       const t = Array.from(
         { length: 64 },
         (_, k) => inlet[((j >> 5) * 8 + (k >> 3)) * 256 + (j % 32) * 8 + (k & 7)],
       );
-      const pal = t.some((c) => c === 14 || c === 15) ? 3 : t.some((c) => c >= 10 || c < 3) ? 2 : 0;
-      maps[65536 + h * 512 + j] = bank + 64 * pal;
-      put((page * 64 + bank) * 256 + (j & 255), (x, y) => {
-        const v = t[x + 8 * y];
+      const beach = t.includes(13) && j >= 224;
+      const pal = beach ? 2 : t.some((c) => c === 14 || c === 15) ? 3 : t.some((c) => c >= 10 || c < 3) ? 2 : 0;
+      const raw = Uint8Array.from(t, (v, k) => {
+        const x = (j & 31) * 8 + (k & 7), y = (j >> 5) * 8 + (k >> 3);
+        // Carry the distant swell into the headlands. Use the local
+        // coastline depth to keep the glints out of the beach.
+        if (!pal && y >= 76 && y > camera.edge[x] + 1) {
+          const level = water[h % 12][y * 256 + x];
+          const mix = Math.min(1, (y - 76) / 32);
+          return Math.round(level * mix + (v > 4 ? 1 : 0) * (1 - mix));
+        }
+        if (beach) return v === 9 || v === 13 ? 3 : v >= 11 ? 2 : v === 10 ? 1 : 0;
         return pal === 2
-          ? v === 12 || v === 13 || v === 9
+          ? v === 13 || v === 9
             ? 3
-            : v === 11
-              ? 2
+            : v === 11 || v === 12
+              ? (v === 11 && ((Math.imul(x + y * 257, 0x4c957f2d) >>> 24) ^ ((x * y * 13) & 255)) < 49 ? 1 : 2)
               : v === 10 || v < 3
                 ? 1
                 : 0
@@ -61,13 +79,30 @@ export function makeProject() {
                   : 1
             : Math.max(0, Math.min(3, Math.round((v - 3) / 2)));
       });
+      raw.address = offset + j;
+      maps[raw.address] = pal << 6;
+      slots[j & 255].coast[h % 3].push(raw);
     }
   }
-  // The near dock occupies CHR bank 3 in every MMC5 quadrant. Eight
-  // fine-scroll phases keep the rider and deck on separate PPU layers.
-  for (let page = 0; page < 4; page++)
-    for (let i = 0; i < 256; i++)
-      put((page * 64 + 3) * 256 + i, (x, y) => {
+  for (const [index, slot] of slots.entries()) {
+    // Switch CHR once per frame at the waterline. All three upper
+    // quadrants share the same water, so the full set of phases is
+    // stored just once. Mirror the seam row for interrupt latency.
+    for (let q=0; q<3; q++) {
+      const first = index >= 224 ? 4 + slot.water.size : 0;
+      const start = (q + 1) * 16384;
+      if (first) for (const bank of slot.water.values()) {
+        const at = 16 * (bank * 256 + index);
+        chr.copy(chr, start * 16 + at, at, at + 16);
+      }
+      const atlas = quantize(slot.coast[q], 64 - first);
+      atlas.forEach((raw, i) => put(start + (first + i) * 256 + index, (x,y) => raw[y * 8 + x]));
+      for (const tile of slot.coast[q]) maps[tile.address] |= first + tile.id;
+    }
+  }
+  // The near dock occupies bank 3, with eight vertical scroll phases.
+  for (let i = 0; i < 256; i++)
+      put(3 * 256 + i, (x, y) => {
         const v = ((i >> 3) & 3) * 8 + y - (i >> 5) - 11.5;
         const u = Math.abs((i & 7) * 8 + x - 31.5);
         const edge = 28 + v * 0.34;
@@ -148,9 +183,9 @@ export function makeProject() {
     table('impactSpread', 21, (i) => Math.round(9 + 1.5 * (20 - i))) +
     table('drift', 384, (i) => Math.round(views[i].a * 128) & 127) +
     table('azimuth', 384, (i) => Math.floor((i * 72) / 384)) +
-    table('bearingBank', 72, (i) => 136 + Math.floor(i / 16)) +
-    table('bearingPage', 72, (i) => (i % 16) * 2 + 160) +
-    table('quadrant', 72, (i) => Math.floor(i / 18)) +
+    table('bearingBank', 216, (i) => 136 + Math.floor(i / 16)) +
+    table('bearingPage', 216, (i) => (i % 16) * 2 + 160) +
+    table('quadrant', 216, i => 1 + (i % 3)) +
     table('bend', 384, (i) => Math.round(views[i].points[2][0] * 38 * Math.min(1, (32 - (i % 32)) / 10))) +
     table('ahead', 384, (i) => Math.round(views[i].points[3][0] * 65)) +
     table('farther', 384, (i) => Math.round(views[i].points[4][0] * 66)) +

@@ -223,7 +223,25 @@ try {
       route = route.slice(24, 84);
     }
   }
-  if (process.argv.includes('--ramps')) {
+  if (process.argv.includes('--camera') && platform === 'nes') {
+    const phase = async () => {
+      const m = await call('memory',{op:'read',region:'system_ram',offset:0xc0,length:1,inline:true});
+      return Math.floor(parseInt(m.hex,16) / 72);
+    };
+    await seq(step(14, 'select'));
+    assert.equal(await phase(), 1);
+    await shot('chase');
+    await seq(step(6),step(5,'select'),step(8));
+    assert.equal(await phase(), 0);
+    await seq(step(48,'a'));
+    await shot('ramp');
+    await seq(step(24,'a'));
+    assert.equal(await phase(), 2);
+    await shot('air');
+    await seq(step(33,'a'));
+    assert.equal(await phase(), 0);
+    await shot('landing');
+  } else if (process.argv.includes('--ramps')) {
     const { checkRamps } = await import('./check-ramps.js');
     await checkRamps(platform, call, route);
   } else if (win) {

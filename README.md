@@ -71,7 +71,7 @@ Sprint is a solo challenge. Every pair of posts frames a ramp. Use the longer st
 
 | Builds | Race details |
 | --- | --- |
-| NES | The left counter tracks passes toward nine. Follow the arrows past the single buoys, leaving yellow on your left and red on your right. Four wide ramps per lap launch the ski. The small buoys preview the next turn. MMC5 combines 72 shoreline views with 12 ocean phases. The hull samples the same wave function as the water art. |
+| NES | The left counter tracks passes toward nine. Follow the arrows past the single buoys, leaving yellow on your left and red on your right. Four wide ramps per lap launch the ski. The small buoys preview the next turn. Select toggles a higher chase camera. MMC5 combines 72 course views at three elevations with 12 ocean phases. The hull samples the same wave function as the water art. |
 | SNES and Genesis | L shows the lap. The right counter fills to 9/9 as you clear gates. The four segments show power. Center the steering and hold Down with the throttle button at touchdown for a burst of speed. |
 | Game Boy, Game Boy Color, Master System and Game Gear | Chain clean passes to build speed and line up for the wider ramps. Gate counts decide the result. |
 | Other Sprint builds | Solo gate challenge with jumps and a mirrored second lap. |
@@ -124,7 +124,9 @@ The four-shade version uses tile patterns to separate the rider from the whiteca
 
 [Sprint controls](#sprint) · [Source](src/nes-race.s)
 
-Ride onto the red chevrons. The dock switches from sprites to MMC5 background tiles as you approach, so the rider can climb it without exceeding eight sprites per scanline. Keep steering in the air and straighten before touchdown. MMC5 selects 12 rows of shoreline separately from the animated water. Each CHR quadrant stores 18 views. The first four rows of water share the unused half of a shoreline bank.
+Ride onto the red chevrons. The dock switches from sprites to MMC5 background tiles as you approach, so the rider can climb it without exceeding eight sprites per scanline. Keep steering in the air and straighten before touchdown. Press Select to raise or lower the chase camera. A jump automatically lifts the view, then returns you to your chosen height. Each elevation has 72 shoreline views. A per-column mask hides distant markers behind the banks. MMC5 switches to a shared set of 12 water phases partway down the screen.
+
+[Download the offline NES inspector](downloads/JetSki-nes-inspector.html?raw=1) and open it in a browser to explore the 216 shoreline maps, shared tiles and depth masks.
 
 ### Atari 7800
 
@@ -233,6 +235,7 @@ node scripts/check-glide.js
 node scripts/check-landing.js
 node scripts/play.js atari2600 --win
 node scripts/play.js gba --win
+node scripts/play.js nes --camera
 node scripts/play.js nes --win
 node scripts/play.js nes --finish
 node scripts/play.js snes --win

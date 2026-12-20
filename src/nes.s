@@ -43,7 +43,7 @@ dockFine=51
 dockColumn=52
 dockPtr=53
 palette:
-.byte $11,$21,$31,$30, $11,$21,$3c,$30, $11,$0b,$21,$2a, $11,$21,$16,$30
+.byte $11,$21,$31,$30, $11,$21,$3c,$30, $11,$0b,$2a,$38, $11,$21,$16,$30
 .byte $11,$0f,$16,$30, $11,$0f,$28,$30, $11,$11,$31,$30, $11,$01,$11,$31
 reset:
  sei
@@ -131,6 +131,11 @@ reset:
  sta $2005
  lda #$1e
  sta $2001
+ lda #120
+ sta $5203
+ lda #128
+ sta $5204
+ cli
 loop:
  lda #1
  sta $4016
@@ -248,6 +253,7 @@ loop:
 : sta $296
 effects:
  jsr spray
+ jsr cover
  jsr impact
 score:
  lda lapNo
@@ -351,7 +357,8 @@ score:
 : lda (bearingPtr),y
  sta $5d00,y
  iny
- bpl :-
+ cpy #224
+ bne :-
  inc ptr+1
 : lda (ptr),y
  sta $5d00,y
@@ -467,6 +474,39 @@ kicker:
  rts
 dockX: .byte 0,8,16,24,32,40,48,56,0,8,16,24,32,40,48,56,0,8,16,24,32,40,48,56
 dockY: .byte 17,17,17,17,17,17,17,17,25,25,25,25,25,25,25,25,33,33,33,33,33,33,33,33
+; Reject distant beacons when the bank at that screen column is
+; nearer than the foot of the marker. The current view owns its depth row.
+cover:
+ ldx pan
+ lda bearingBank,x
+ sta $5115
+ lda bearingPage,x
+ clc
+ adc #1
+ sta bearingPtr+1
+ lda #224
+ sta bearingPtr
+ .repeat 3,k
+ .if k = 2
+ ldx #$a8
+ .else
+ ldx #$84+4*k
+ .endif
+ lda $203,x
+ lsr
+ lsr
+ lsr
+ tay
+ lda $200,x
+ clc
+ adc #7
+ cmp (bearingPtr),y
+ bcs :+
+ lda #255
+ sta $200,x
+:
+ .endrepeat
+ rts
 depthY: .byte 39,40,41,42,43,44,45,46,47,48,50,52,54,56,58,60,62,65,68,71,75,79,83,88,93,99,106,113,121,130,140,151
 spray:
  ldx gate
@@ -855,5 +895,12 @@ sound:
 notes: .byte 0,169,142,126,142,0,190,169,142,0,126,142,106,126,142,0
 .byte 169,0,142,126,106,0,126,142,190,169,142,0,169,190,213,0
 roots: .byte 171,171,84,84,251,251,84,171
+waterIRQ:
+ pha
+ lda $5204
+ lda #0
+ sta $5130
+ pla
+ rti
 .segment "VECTORS"
-.word reset,reset,reset
+.word reset,reset,waterIRQ
