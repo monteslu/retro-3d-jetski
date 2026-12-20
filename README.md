@@ -10,7 +10,7 @@ We used romdev to build the games, drive the courses and capture the screenshots
 
 ## Nineteen systems
 
-Follow the race from Atari 2600 to Game Boy Advance. The two Macintosh II display modes bring the total to 20 builds. Select a system for its code and controls, an animation for more screenshots, or a still for the full-size image. The videos include game audio.
+Follow the race from Atari 2600 to Game Boy Advance. The two Macintosh II display modes bring the total to 20 builds. Select a system for its code and controls, an animation for more screenshots, or a still for the full-size image. Each GIF plays five seconds of gameplay at real speed, sampled at 30 fps. Slower systems hold each picture longer. The videos include game audio.
 
 | System | On the water | In the race |
 |:---|:---:|:---:|
@@ -227,7 +227,7 @@ npm test
 
 The build command accepts any identifier in [systems.json](systems.json). The play script sends inputs through romdev, captures screenshots or a video and shuts down its session. Let a capture finish before rebuilding the same target. Both commands use the same romdev session. The test command checks the circuit geometry, guide positions and SNES background mode, then rebuilds each target in sequence and compares every output byte to the matching download. The course data is already included. Only the optional course import script needs the sibling Cartwheel example checkout.
 
-Run `node scripts/previews.js` with FFmpeg installed to regenerate the GIFs from the romdev recordings.
+Run `node scripts/previews.js` with FFmpeg and ffprobe installed to regenerate and verify the GIFs from the romdev recordings.
 
 ## Replaying the races
 

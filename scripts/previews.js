@@ -1,6 +1,7 @@
 // Cut short gameplay loops from the romdev recordings. Keep pixel edges sharp.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import systems from '../systems.json' with { type: 'json' };
 
 mkdirSync('previews', { recursive: true });
@@ -21,9 +22,7 @@ for (const id of Object.keys(systems)) {
   const start =
     { nes: 0.5, gb: 1.1, gbc: 1.6, amiga: 3, lynx: 3, gba: 8.2, mac: 2, maccolor: 2 }[id] ?? 1.5;
   const graph =
-    'fps=' +
-    (['nes', 'gbc', 'sms', 'gg', 'gba', 'genesis', 'snes', 'lynx'].includes(id) ? 30 : 15) +
-    ',scale=' +
+    'fps=30:start_time=0,trim=end_frame=150,scale=' +
     width +
     ':-1:flags=' +
     (id === 'mac' ? 'area' : 'neighbor') +
@@ -38,7 +37,7 @@ for (const id of Object.keys(systems)) {
     '-ss',
     String(start),
     '-t',
-    '5',
+    '5.1',
     '-i',
     'downloads/JetSki-' + id + '.mp4',
     '-filter_complex',
@@ -49,5 +48,27 @@ for (const id of Object.keys(systems)) {
     '-y',
     'previews/' + id + '.gif',
   ]);
+  // A 30 fps GIF alternates 3 and 4 centisecond delays. Check the muxed
+  // timeline as well as its duration so no capture gets a longer last frame.
+  const timing = JSON.parse(
+    execFileSync('ffprobe', [
+      '-v',
+      'error',
+      '-show_entries',
+      'packet=pts_time,duration_time',
+      '-of',
+      'json',
+      'previews/' + id + '.gif',
+    ]),
+  );
+  assert.equal(timing.packets.length, 150, id);
+  for (const [i, packet] of timing.packets.entries()) {
+    assert.equal(Math.round(packet.pts_time * 100), Math.round((i * 100) / 30), id);
+    assert.equal(
+      Math.round(packet.duration_time * 100),
+      Math.round(((i + 1) * 100) / 30) - Math.round((i * 100) / 30),
+      id,
+    );
+  }
   console.log(id);
 }
