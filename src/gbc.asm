@@ -143,6 +143,7 @@ Loop:
  call Pad
 
  ld b,a
+ ld [$c015],a
  xor a
  ld [Face],a
  ld hl,Xpos
@@ -183,7 +184,11 @@ Loop:
  jp z,.gate
  ld a,[Tick]
  and 1
- jr z,.gas
+ jr nz,.coast
+ xor a
+ ld [$c015],a
+ jr .gas
+.coast
  jp .gate
 .idle
  ld a,1
@@ -198,12 +203,22 @@ Loop:
  jp nz,.compose
  call Turn
  ld hl,Age
+ ; Drive through the landing spray with Down and the throttle.
+ ld a,[$c014]
+ or a
+ jr z,.chain
+ ld a,[$c015]
+ and 11
+ cp 8
+ jr z,.surge
+.chain
  ld a,[$c00f]
  cp 4
  jr c,.normal
  ld a,[Tick]
  and 3
  jr nz,.normal
+.surge
  inc [hl]
  ld a,[hl]
  cp 24
@@ -215,7 +230,12 @@ Loop:
  ld a,[hl]
  cp 24
  jp c,.gate
- ld b,80
+ call GateLane
+ add a
+ add a
+ add a
+ add 80
+ ld b,a
  ld a,[Xpos]
  sub b
  add 18
@@ -276,10 +296,10 @@ Loop:
  ld [Ry],a
  jp .compose
 .gate
- ld a,[$c00a]
- ld e,a
- ld d,0
+ call GateLane
+ ld b,a
  ld a,[$c013]
+ add b
  add 10
  ld [Rx],a
  ld a,[Age]
@@ -480,6 +500,21 @@ Splash:
  xor a
  ld [Age],a
  ret
+GateLane:
+ ld a,[$c00a]
+ ld e,a
+ ld d,0
+ ld hl,Lanes
+ add hl,de
+ ld a,[$c00e]
+ cp 1
+ ld a,[hl]
+ ret nz
+ cpl
+ inc a
+ ret
+Lanes:
+ db 0,-2,1,2,0,-1,1,2,-1,-2,0,1
 Turn:
  ld a,[$c00a]
  ld e,a
@@ -522,6 +557,7 @@ Turn:
  ld a,c
  ld [$c012],a
  ld a,[hl]
+ add 8
  sra a
  sra a
  sra a

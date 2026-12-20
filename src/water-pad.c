@@ -27,11 +27,13 @@ void reset(void){
  azimuth=splash=lap=chain=air=surface=gate=score=done=progress=0; x=128;y=139;tick=dive=face=flip=step=0;
  rx=16;ry=10;age=0;
 }
+static const signed char lanes[12]={0,-2,1,2,0,-1,1,2,-1,-2,0,1};
 void swim(u8 pad){
  u8 gas=pad&49, prev=progress;
  if(done){
    if(!gas)done=2;else if(done==2)reset();
  }else{
+ signed char lane=lap==1?-lanes[gate]:lanes[gate];
  face=0;
  if((pad&4)&&x>XMIN){x-=3;face=3;}
  if((pad&8)&&x<XMAX){x+=3;face=1;}
@@ -39,7 +41,8 @@ void swim(u8 pad){
  if(splash)splash--;
  if(air&&!--air)splash=10;
  if(gas||((progress||gate)&&!(tick&1)))progress++;
- if(gas && chain>=4 && !(tick&3))progress++;
+ // Stay straight and brace with Down to drive through the splash.
+ if(gas && ((splash && (pad&14)==2) || (chain>=4 && !(tick&3))))progress++;
  while(prev<progress && prev<48){
    u16 index=gate*48+prev++;
    signed char sign=lap==1?-1:1;
@@ -47,17 +50,17 @@ void swim(u8 pad){
    x=push<XMIN?XMIN:push>XMAX?XMAX:push;
    azimuth=yawTable[index];
    if(lap==1&&azimuth)azimuth=48-azimuth;
-   rx=16+sign*((signed char)leadIn[index]>>3);
+   rx=16+lane+sign*(((signed char)leadIn[index]+4)>>3);
  }
  if(progress>=48){
-   u8 target=130;
+   u8 target=130+8*lane;
    dive=(x+22<target||x>target+22);
    if(!dive){score++;chain++;}else chain=0;
    if(gas && x+21>=target && x<=target+21)air=26;
    progress=0;gate++;
    if(gate==12 && score>=9 && lap<2){gate=score=0;lap++;}
    if(gate>=12){done=1;surface=1;age=score<9;rx=16;ry=11;}
-   else rx=16;
+   else rx=16+(lap==1?-lanes[gate]:lanes[gate]);
  }
  if(!done){age=progress>>1;ry=9+(progress>>3)+(progress>=36)+(progress>=44);}
  }

@@ -162,7 +162,9 @@ int main(bool hard) {
       y = 159 + ((tick >> 2) & 3) - ((air * (56 - air)) >> 4);
       if (surge)
         surge--;
-      int post = 160 + leads[section] * (lap == 1 ? -1 : 1);
+      static const signed char lanes[12] = {0,  -48, 24,  48,  0, -24,
+                                            24, 48,  -24, -48, 0, 24};
+      int post = 160;
       if (gas && (surge || !(tick & 1) || (chain >= 4 && (tick & 7) == 1)) &&
           ++age) {
         x -= forces[section] * (lap == 1 ? -3 : 3);
@@ -173,7 +175,7 @@ int main(bool hard) {
         if (++section == 720)
           section = 0;
         bearing = (bearings[section] * (lap == 1 ? -1 : 1)) & 127;
-        post = 160;
+        post = 160 + lanes[gate] * (lap == 1 ? -1 : 1);
         if (age >= 60) {
           dive = (x + 36 >= post && x <= post + 36) ? 0 : 4;
           if (!dive)
@@ -195,7 +197,7 @@ int main(bool hard) {
         }
       }
       if (!done)
-        post = 160 + leads[section] * (lap == 1 ? -1 : 1);
+        post = 160 + (lanes[gate] + leads[section]) * (lap == 1 ? -1 : 1);
       ax = done ? 160 : post;
       ay = done ? 104 : 78 + age / 2 + (age * age * 15 >> 10);
     }

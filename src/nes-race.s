@@ -142,7 +142,17 @@ translate:
  bne run
  lda #20
  sta impactAge
- lda hull
+ ; Level the hull at touchdown to carry a little speed out of the jump.
+ lda bankAngle
+ sec
+ sbc #14
+ cmp #5
+ bcs :+
+ lda swAge
+ clc
+ adc #8
+ sta swAge
+: lda hull
  sta landingX
  lda waterline
  sta landingY

@@ -6,7 +6,8 @@
 typedef struct {
   int x, z, heading, lean, v, progress, phase, air, chain, gate, notice, boost,
       finished, place, launch, splash, wake, trim;
-  long time;
+  long time, opponents[5];
+  int draft, slingshot, pass;
 } Race;
 static int limit(int v, int a, int b) { return v < a ? a : v > b ? b : v; }
 static int mag(int v) { return v < 0 ? -v : v; }
@@ -22,11 +23,12 @@ static void reset(Race *r) {
       r->notice = r->boost = r->finished = 0;
   r->launch = r->splash = r->wake = r->trim = 0;
   r->time = 0;
+  r->draft = r->slingshot = r->pass = 0;
+  for (int n = 0; n < 5; n++)
+    r->opponents[n] = 80 + n * 64;
   r->place = 6;
 }
-static int rival(Race *r, int n) {
-  return 80 + n * 64 + (r->time * (98 + 7 * n) >> 4);
-}
+static long rival(Race *r, int n) { return r->opponents[n]; }
 // The same lateral weave drives the rival hull and the two wake arms.
 static int lane(long tick, int n) {
   return (n - 2) * 38 + sine((tick >> 1) + (n + 40) * 83) / 3;
@@ -65,10 +67,37 @@ static FAST_DRAW void run(Race *r, int steer, int gas, int carve, int turbo) {
     r->splash--;
   if (r->wake)
     r->wake--;
-  int distance = (r->progress - (forward >= 41)) * 64 + forward * 4 / 5;
+  long distance = (long)(r->progress - (forward >= 41)) * 64 + forward * 4 / 5;
+  // Distinct surge windows and corner entry speeds let rivals trade places.
+  int inTow = 0;
+  if (r->pass)
+    r->pass--;
+  if (r->slingshot)
+    r->slingshot--;
+  for (int n = 0; n < 5; n++) {
+    int leg = (r->opponents[n] >> 6) & 255;
+    int corner =
+        mag((signed char)(pathXY[(leg + 3) & 255][2] - pathXY[leg][2]));
+    int surge = ((r->time + 73 * n) & 255) < 42 + n * 4;
+    int pace =
+        6 + (n >= 2) + (n == 4) + surge * 2 - (corner > 8) - (corner > 14);
+    r->opponents[n] += pace;
+    long gap = r->opponents[n] - distance;
+    if (gap > 44 && gap < 270 && gas && !r->air &&
+        mag(side - lane(r->time, n)) < 25)
+      inTow = 1;
+  }
+  if (inTow && !r->slingshot)
+    r->draft = limit(r->draft + 1, 0, 16);
+  else if (r->draft >= 12 && gas && steer) {
+    r->boost = limit(r->boost + 38, 0, 96);
+    r->draft = 0;
+    r->slingshot = 38;
+  } else if (r->draft)
+    r->draft--;
   if (!r->air && !r->wake && r->v > 20) {
     for (int n = 0; n < 5; n++) {
-      int gap = rival(r, n) - distance;
+      long gap = rival(r, n) - distance;
       if (gap > 18 && gap < 175 &&
           mag(mag(side - lane(r->time, n)) - (12 + gap / 3)) < 10) {
         r->wake = 18;
@@ -142,10 +171,13 @@ static FAST_DRAW void run(Race *r, int steer, int gas, int carve, int turbo) {
     }
     r->gate = (r->gate + 1) % 29;
   }
+  int prior = r->place;
   r->place = 1;
   for (int n = 0; n < 5; n++)
     if (rival(r, n) > distance)
       r->place++;
+  if (r->place < prior)
+    r->pass = 18;
 }
 #ifdef PACKED_VIDEO
 __attribute__((always_inline))
@@ -291,8 +323,9 @@ static FAST_DRAW void paintRace(Race *r, int t) {
       k = 2;
       c = 14;
     } else {
-      int p = rival(r, n - 40), a = (p >> 6) & 255, b = (a + 1) & 255,
-          u = p & 63, off = lane(r->time, n - 40);
+      long p = rival(r, n - 40);
+      int a = (p >> 6) & 255, b = (a + 1) & 255, u = p & 63,
+          off = lane(r->time, n - 40);
       x = pathXY[a][0] + ((pathXY[b][0] - pathXY[a][0]) * u >> 6) -
           ((sine(pathXY[a][2]) * off) >> 7);
       z = pathXY[a][1] + ((pathXY[b][1] - pathXY[a][1]) * u >> 6) +
@@ -384,6 +417,20 @@ static FAST_DRAW void paintRace(Race *r, int t) {
   for (int i = -12; i <= 12; i++)
     px(cx + i, water, 2);
 #endif
+  if (r->v && lift < 9) {
+    // The wake bends away from the turn. A boost lengthens its bright core.
+    for (int j = 2; j < 37; j += WAKE_STEP) {
+      int center = cx - (r->lean * j >> 4);
+      int width = 5 + (j >> 1) + (sine(t * 17 + j * 11) >> 6);
+      for (int sign = -1; sign <= 1; sign += 2) {
+        int edge = center + sign * width;
+        px(edge, water + j, r->boost ? 9 : 7);
+        px(edge + sign, water + j + 1, 5);
+      }
+      if (r->boost)
+        px(center + (sine(j * 29 + t * 13) >> 5), water + j, 9);
+    }
+  }
   if (r->v && lift < 12)
     for (int n = 0; n < (r->splash ? SPRAY_COUNT * 2 : SPRAY_COUNT); n++) {
       const signed char *point = sprayPath[(n + t * 17) & 255];
@@ -468,8 +515,14 @@ static FAST_DRAW void paintRace(Race *r, int t) {
       caption(80, 133, r->trim ? "BRACED" : "BIG AIR!", 2, 13);
     else if (r->splash)
       caption(93, 133, r->trim ? "SMOOTH" : "ROUGH", 2, r->trim ? 13 : 14);
+    else if (r->slingshot)
+      caption(90, 137, "SLING!", 2, 13);
+    else if (r->draft)
+      caption(90, 137, r->draft >= 12 ? "BREAK OUT" : "DRAFT", 2, 9);
     else if (r->boost)
-      caption(94, 145, "TURBO", 2, 13);
+      caption(94, 137, "TURBO", 2, 13);
+    else if (r->pass)
+      caption(94, 137, "PASS!", 2, 9);
     else if (r->wake)
       caption(94, 145, "WAKE", 2, 9);
   }

@@ -85,6 +85,10 @@ loop:
  beq :+
  ldx #8
  stx race_buttons
+: bit #$40
+ beq :+
+ ldx #4
+ stx race_buttons
 : and #$83
  beq :+
  lda #16

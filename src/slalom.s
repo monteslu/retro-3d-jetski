@@ -127,6 +127,9 @@ driving:
  cmp #6
  bcs roll
  bcc accelerate
+: cmp #6
+ bcc :+
+ dec power
 : cmp #5
  bcs roll
 accelerate:
@@ -139,6 +142,20 @@ coast:
  bcc roll
  dec power
 roll:
+ ; Straighten and tuck through the spray. Add thrust before the normal
+ ; carry check so a fast landing still crosses the next timing line.
+ lda burst
+ beq cruise
+ lda buttons
+ and #30
+ cmp #20
+ bne cruise
+ lda swAge
+ clc
+ adc #2
+ bcs cross
+ sta swAge
+cruise:
  lda swAge
  clc
  adc power
@@ -165,7 +182,7 @@ stop:
 cross:
  lda swX
  sec
- sbc #80
+ sbc ringX
  clc
  adc #21
  cmp #43
@@ -241,7 +258,7 @@ finish:
 jumpArc: .byte 0,0,0,0,3,7,11,15,18,21,24,26,28,30,31,32,33,33,33,32,31,30,28,26,24,21,18,15,11,7,4,2,0
 approach: .byte 69,70,71,72,73,74,75,76,77,79,81,83,85,87,89,91,93,95,97,99,102,105,108,111,114,117,120,124,128,132,136,140
 splashPose: .byte 5,4,2,1
-course: .byte 80,80,80,80,80,80,80,80,80,80,80,80
+course: .byte 80,64,88,96,80,72,88,96,72,64,80,88
 turnView:
  lda helm
  sta oldHelm
@@ -260,20 +277,23 @@ turnView:
  tax
  lda progressView,x
  sta scene
+ ldy gate
  lda lapNo
  cmp #1
  beq mirrorBay
- lda #80
+ lda course,y
  clc
  adc bends,x
- sta ringX
+ jsr aim
  lda headings,x
  jmp steerBay
 mirrorBay:
- lda #80
+ lda #160
+ sec
+ sbc course,y
  sec
  sbc bends,x
- sta ringX
+ jsr aim
  lda #128
  sec
  sbc headings,x
@@ -293,5 +313,15 @@ steerBay:
  bcc :+
  lda #142
 : sta swX
+ rts
+; Keep the widest MARIA object on the playfield.
+aim:
+ cmp #60
+ bcs :+
+ lda #60
+: cmp #101
+ bcc :+
+ lda #100
+: sta ringX
  rts
 bob: .byte 145,143,141,141,142,144,146,149,149,148,145,144,143,144,146,147

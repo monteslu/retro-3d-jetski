@@ -213,7 +213,7 @@ loop:
 +
  lda $00
  sec
- sbc #$80
+ sbc $08
  clc
  adc #$22
  cmp #$45
@@ -272,7 +272,16 @@ loop:
  and #$00ff
  tax
  sep #$20
- lda #$80
+ lda $45
+ cmp #$01
+ bne .normalLane
+ lda lanes,x
+ eor #$ff
+ inc
+ bra +
+.normalLane:
+ lda lanes,x
++
  clc
  adc $52
  sta $08
@@ -942,6 +951,8 @@ guides:
  lda #$30
  sta $02cf
  rts
+lanes:
+ db 128,96,144,160,128,112,144,160,112,96,128,144
 carve:
  ldx $50
  lda forces,x

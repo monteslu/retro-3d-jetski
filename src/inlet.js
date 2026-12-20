@@ -7,10 +7,11 @@ export function inlet(kind) {
   const levels = [0, 1, 2, 3, 4, 5, 8, 11, 13, 15, 1, 3, 6, 8, 10, 12];
   const buf = Buffer.alloc(64 * 64 * (kind === 'color' ? 8 : 4));
   for (let k = 0; k < 64; k++) {
-    const seg = k * 8 + ((k * 31) % 7);
+    // Continuous beach, bluff and headland samples, sixteen strips apiece.
+    const seg = [93, 170, 265, 446][k >> 4];
     for (let j = 0; j < 64; j++)
       for (let x = 0; x < 8; x++) {
-        const u = 8 + 2 * x;
+        const u = (k & 15) * 8 + x;
         const idx = data[(seg * 16 + (u >> 1)) * 128 + j * 2] - 240;
         const i = 64 * k + j;
         if (kind === 'color') buf[i * 8 + x] = colors[idx];

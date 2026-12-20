@@ -81,26 +81,29 @@ try {
   const win = process.argv.includes('--win');
   // Normal pad input only. Turn into the apex and unwind before the next gate.
   const bends = [0, -16, 30, -10, 28, 32];
+  const lane = (i) =>
+    i < 0 ? 0 : [0, -16, 8, 16, 0, -8, 8, 16, -8, -16, 0, 8][i % 12] * (i >= 12 && i < 24 ? -1 : 1);
+  const shift = (i) => lane(i) - lane(i - 1);
   if (['sms', 'gg', 'msx', 'msx2', 'gb', 'gbc'].includes(platform)) {
     const gb = platform.startsWith('gb');
     route = [];
     for (let i = 0; i < (platform === 'gbc' ? 11 : 7); i++) {
-      const dx = bends[i % 6],
+      const dx = bends[i % 6] + shift(i) / (gb ? 1 : 2),
         tick = gb ? (platform === 'gb' ? 3 : 2) : 2;
       const duration = tick * (gb ? (i < 4 ? 24 : 20) : i < 4 ? 48 : 39);
-      const steer = tick * Math.round(Math.abs(dx) * (gb ? 0.5 : 2 / 3));
+      const steer = Math.min(duration - tick, tick * Math.round(Math.abs(dx) * (gb ? 0.5 : 2 / 3)));
       if (steer) route.push(step(steer, 'a', 'up', dx > 0 ? 'right' : 'left'));
       route.push(step(duration - steer, 'a', 'up'));
     }
   }
-  const ticks = { atari7800: 1, pce: 1, atari5200: 1, c64: 2, gametank: 2, lynx: 2 };
+  const ticks = { atari7800: 1, pce: 1, atari5200: 2, c64: 2, gametank: 2.1, lynx: 2.45 };
   if (ticks[platform]) {
     const scale = ticks[platform];
     route = [];
     for (let i = 0; i < Math.ceil(12 / scale) + 1; i++) {
-      const duration = (i === 0 ? 54 : i < 4 ? 52 : 43) * scale,
-        turn = bends[i % 6];
-      const steer = Math.abs(turn) * scale,
+      const duration = Math.round((i === 0 ? 54 : i < 4 ? 52 : 43) * scale),
+        turn = bends[i % 6] + shift(i) / 2;
+      const steer = Math.round(Math.abs(turn) * scale),
         coast = Math.floor((duration - steer) / 2);
       if (steer) route.push(step(coast, 'a', 'up'), step(steer, 'a', 'up', turn > 0 ? 'right' : 'left'));
       route.push(step(steer ? duration - coast - steer : duration, 'a', 'up'));
@@ -122,8 +125,9 @@ try {
     route = [];
     for (let i = 0; i < (win ? 36 : nes ? 12 : 6); i++) {
       const duration = nes ? (i === 0 ? 54 : i < 4 ? 52 : 43) : i < 4 ? 120 : 96;
-      const diff = bends[i % 6] * (i >= 12 && i < 24 ? -1 : 1);
-      const distance = Math.abs(diff) * (nes ? 1 : snes ? 2 : 3);
+      const diff =
+        bends[i % 6] * (i >= 12 && i < 24 ? -1 : 1) + (nes ? 0 : snes ? shift(i) * 0.6875 : shift(i));
+      const distance = Math.round(Math.abs(diff) * (nes ? 1 : snes ? 2 : 3));
       const n = nes || snes ? distance : distance / 2;
       const coast = nes ? 0 : Math.floor((duration - n) / 2);
       if (coast) route.push(step(coast, 'a'));
@@ -151,15 +155,15 @@ try {
     // Each character holds A and the indicated direction for 16 frames.
     // Pulse turbo every third input. No savestates or memory writes.
     const line = [
-      '............................L...LRR..........LRRLLRRR.L.RLLR.RL.........',
-      '.LRLLR..RL........L.......R.LLRRLLRRLL.........L..RL.....L.RLL..R...LRRL',
-      'L..........L...R...R.........RRLL...LRRLLRRLL...L..LRRLL...LR...........',
-      '.RLL.........LLRR............R...L......RL....LRRLLL.RLLR.........RLLR..',
-      '..LRRLL.RLLRRLLL...RLLRRLL.......R...L............LR....R..........RLRR.',
-      '.L............LR.LRR....LRRLL.......................L..L.R............R.',
-      '.LRRLL.R.......LRRLLLRR.LRR....L.........R.....L....................L..L',
-      'RR...........RLL..LR............L..LRRR........RL.R.R.L...L.RLLRRLL..L..',
-      'RL.LRRLL..L.RLLRR',
+      '............................L..L.R................R..LRR.LRRLLRR......L.',
+      '.RLLRRLLR......RLL..LR.............L...R.LRRLLRRLL....R..L....L.........',
+      '........L..L.R..R..........RLLRRR.LR....................L.LR.R......L...',
+      '........................LRRLL....RLL........R..LRRLLRR........LRL..RLLRR',
+      'LL.RLL......RL....L......L.................L..L.R..............R.L....LR',
+      '..........L..R...........RLLRRR.LRRLL.............LR..L...LRR........L..',
+      '........................L...RLL.RLLRRLLRRRL..L......RL...L...L...RLL....',
+      '..LRRLR...LR............LRL..RLLRRLL.......R...L.....LRRLL.....L..RL....',
+      '........RRLL....L....RLLRRLLL..RLL.....L.......',
     ].join('');
     route = Array.from(line, (d, i) =>
       step(16, 'a', ...(i % 3 === 1 ? ['b'] : []), ...(d === '.' ? [] : [d === 'L' ? 'left' : 'right'])),

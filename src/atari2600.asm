@@ -136,6 +136,16 @@ EvenRace
     bpl Gas
     jmp Music
 Gas
+    lda foam
+    beq Cruise
+    lda keys
+    and #$c0
+    bne Cruise
+    lda tick
+    and #7
+    bne Cruise
+    inc spin
+Cruise
     inc spin
     lda spin
     lsr
@@ -286,7 +296,8 @@ PaintRow
     sta shape-6,y
     lda foam
     lsr
-    ora #$c3
+    tax
+    lda Spray,x
     sta shape-5,y
     lda #$81
     ora shape-4,y
@@ -305,6 +316,8 @@ Dry
     adc RingPage,x
     sta wakePtr+1
     rts
+Spray
+    .byte $81,$42,$a5,$e7,$db,$ff,$7e,$3c
 RingOffset
     .byte 0,48,96,144,192,0,48,96,144,192,0,48,96
 RingPage

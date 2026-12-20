@@ -44,7 +44,21 @@ export function riderSprite(n, w, h) {
         i = Math.floor((x * 29) / w - 3 - ((n & 7) - 3) * (1 - j / 29));
       const c = rider[j]?.[i];
       if (c && c !== ' ') data[y * w + x] = '0123f'.includes(c) ? 1 : 'ed'.includes(c) ? 2 : 3;
-      else if (j >= 23 && Math.abs(i - 11) > 6 && (x * 17 + y * 49 + n) % 7 < 3) data[y * w + x] = 3;
+      else if (j >= 21) {
+        // The plume trails the outside of a carve. Break the edge into spray.
+        const phase = (n >> 3) & 1,
+          t = (j - 21) / 12;
+        const trail = (x + 0.5) / w - 0.5 - ((n & 7) - 3) * 0.042 * t * t;
+        const d = Math.abs(trail),
+          salt = ((x * 17) ^ (y * 31) ^ (x * y * 3) ^ (phase * 47)) & 31;
+        const crest = 0.26 + 0.26 * t + 0.038 * Math.sin(j * 1.4 + trail * 5 + phase * 3);
+        if (
+          (Math.abs(d - crest) < 0.045 + 0.07 * t && salt > 3) ||
+          (t > 0.55 && d < 0.075 + (t - 0.55) * 0.3 && salt > 6) ||
+          (d > crest && salt > 27)
+        )
+          data[y * w + x] = 3;
+      }
     }
   return data;
 }
@@ -64,8 +78,14 @@ export function ring(x, y, n, ratio = 1) {
     dy = y / k;
   // Floating kicker. The rails spread toward the camera, framing a white chevron.
   const u = Math.abs(x) / k;
-  if (dy >= -6 && dy <= 7 && u < 17 + dy * 0.38)
-    return dy < -4.6 || dy > 5 || u > 15 + dy * 0.38 || Math.abs(dy + 2 - u * 0.39) < 1.45 ? 3 : 2;
+  if (dy >= -8 && dy <= 8 && u < 18 + dy * 0.38)
+    return dy < -6 ||
+      dy > 6 ||
+      u > 16 + dy * 0.38 ||
+      Math.abs(dy + 4 - u * 0.45) < 1.45 ||
+      (u < 8 && Math.abs(dy - 1 - u * 0.42) < 1.3)
+      ? 3
+      : 2;
   if (dy > -15 && dy < 10 && dx < (dy < 6 ? 3.1 + 0.12 * (dy + 14) : 6))
     return dy < -11 || (dy > -5 && dy < -1) || dy >= 6 ? 3 : 2;
   if (dx < 7 && dy >= 10 && dy < 13) return 3;

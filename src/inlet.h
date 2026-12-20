@@ -31,7 +31,11 @@ static void inlet(Race *r, const B *texture) {
           int step = 16384 / height;
           if (height > bottom + OY + 1)
             height = bottom + OY + 1;
-          int key = (id * 19 + j * 5) & 63;
+          // Interpolate across each section of coast, keeping the rock layers
+          // together when a section grows to fill the view.
+          int strip = id * 13 - (j - x) * 13 / (prev - x);
+          int bank = p[2] < 54 ? 0 : p[2] < 96 ? 16 : p[2] < 145 ? 32 : 48;
+          int key = bank + (strip & 15);
 #if defined(PLANAR)
           B *out = page + 160L * (bottom + OY) + j;
           const B *a = texture + key * 256;

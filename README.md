@@ -43,6 +43,8 @@ All footage comes from romdev emulators. The Macintosh builds use the romdev pre
 
 **Start with [Game Boy Advance](downloads/JetSki-gba.gba).** Race five rivals for three laps. Follow the indicator above the horizon and pass each buoy on the side shown by its arrow. Keep red buoys on your right and yellow on your left. Five clean passes charge the turbo. Miss a buoy and you lose the chain. Hit the striped ramps at speed for big air.
 
+**Draft for a pass.** Stay close behind a rival on the throttle. When DRAFT changes to BREAK OUT, steer out of their wake for a slingshot boost. Riders slow for tight corners and accelerate at different points on the circuit, so watch for a chance to pass on the exit.
+
 **Try the first jump.** Once you pass the second buoy, steer left for the red ramp. Straighten the ski before touchdown or hold Down as you come in to land. A smooth landing gives you a short burst of speed. A hard landing costs a third of your speed. Cross the V-shaped wake behind another rider to pick up speed and skip over the chop.
 
 | System | Gas | Steer | Tight turn | Turbo |
@@ -59,7 +61,9 @@ The [race engine](src/race.h) uses world coordinates, a fixed-point heading, dep
 
 **Try [NES](downloads/JetSki-nes.nes) first.** Hold Up or the primary action button and steer with Left and Right. Launch off the opening ramp, bank left, then swing hard right. Start steering before the apex. If you hold the throttle straight through a bend, the ski will run wide. Release the throttle after the result and press it again to retry.
 
-Sprint is a solo challenge. Clear nine of twelve gates **on each lap**. The second lap mirrors the course. Four consecutive passes increase your speed until you miss. On Atari 2600 the target is five of seven per lap and the throttle has one speed.
+Sprint is a solo challenge. Clear nine of twelve gates **on each lap**. The second lap mirrors the course. Four consecutive passes increase your speed until you miss. On Atari 2600 the target is five of seven per lap.
+
+**Set up the next turn before you land.** The gates move across the racing line. Aim for the chevrons and let go of the steering as you touch down. On the twin-pylon courses, hold the throttle button and Down through the landing spray for extra speed. On NES and Atari 2600, keep the throttle on and level the ski for a smaller bonus.
 
 | Builds | Race details |
 | --- | --- |
@@ -84,7 +88,7 @@ Crater Atoll projects the [two banks](src/coast.js) as you steer. The GBA draws 
 
 [Sprint controls](#sprint) · [Source](src/atari2600.asm)
 
-Clear five of seven gates. The TIA draws each view from banked playfield data.
+Clear five of seven gates. Keep the stick straight through the splash to carry speed. The TIA draws each view from banked playfield data.
 
 ### MSX1
 
@@ -211,6 +215,7 @@ Use Node 24 or later and a running romdev server. The scripts default to http://
 ```sh
 node scripts/build.js gba
 node scripts/play.js gba --video
+node scripts/check-landing.js
 node scripts/play.js gba --win
 node scripts/play.js nes --win
 node scripts/play.js nes --finish
@@ -225,5 +230,7 @@ The build command accepts any identifier in [systems.json](systems.json). The pl
 Run `node scripts/previews.js` with FFmpeg installed to regenerate the GIFs from the romdev recordings.
 
 ## Replaying the races
+
+`node scripts/check-landing.js` compares controller replays on twelve Sprint builds. It checks that both runs show the same takeoff and that holding Down through the spray changes the exit frame.
 
 The four `--win` routes use only timed controller inputs. The GBA replay steers for the buoy line and pulses turbo. Compare [first place](screenshots/gba/win.png) with [throttle and turbo alone](screenshots/gba/turbo.png). The other winning runs qualify on all three laps on [NES](screenshots/nes/win.png), [SNES](screenshots/snes/win.png) and [Genesis](screenshots/genesis/win.png). These are emulator runs. Input timing may differ on other setups.
