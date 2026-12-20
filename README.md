@@ -2,7 +2,7 @@
 
 **Three laps, two courses, nineteen systems.** Bank through the S-bends of Breakwater Bay or race five rivals around Crater Atoll. Hit a ramp, straighten out in the air and catch the wake of the rider ahead.
 
-[Watch all 20 builds in 720p](https://github.com/monteslu/retro-3d-jetski/releases/download/v0.1.8/Reef-Rush-20-builds-720p.mp4) · [Download the games](https://github.com/monteslu/retro-3d-jetski/releases/latest/download/Reef-Rush-games.zip)
+[Watch all 20 builds in 720p](https://github.com/monteslu/retro-3d-jetski/releases/download/v0.1.9/Reef-Rush-20-builds-720p.mp4) · [Download the games](https://github.com/monteslu/retro-3d-jetski/releases/latest/download/Reef-Rush-games.zip)
 
 **Built with [romdev](https://romdev.org/)** · [GitHub](https://github.com/monteslu/romdev) · [Discord](https://discord.gg/y7fBeNWBrX)
 
@@ -72,7 +72,7 @@ Sprint is a solo challenge. Clear nine of twelve gates **on each lap**. The seco
 | Builds | Race details |
 | --- | --- |
 | NES | The left counter tracks passes toward nine. Follow the arrows past the single buoys, leaving yellow on your left and red on your right. Four wide ramps per lap launch the ski. The small buoys preview the next turn. MMC5 combines 72 shoreline views with 12 ocean phases. The hull samples the same wave function as the water art. |
-| SNES and Genesis | L shows the lap. The right counter fills to 9/9 as you clear gates. The four segments show power. Watch the lines of orange floats for the next bend. Center the steering and hold Down with the throttle button at touchdown for a burst of speed. |
+| SNES and Genesis | L shows the lap. The right counter fills to 9/9 as you clear gates. The four segments show power. Center the steering and hold Down with the throttle button at touchdown for a burst of speed. |
 | Game Boy, Game Boy Color, Master System and Game Gear | Chain clean passes to build speed and line up for the wider ramps. Gate counts decide the result. |
 | Other Sprint builds | Solo gate challenge with jumps and a mirrored second lap. |
 
@@ -84,7 +84,7 @@ In Sprint, the [shoreline generator](src/channel.js) bakes the cliffs, sandy edg
 
 Crater Atoll projects the [two banks](src/coast.js) as you steer. The GBA draws two pixels at a time. [Amiga and Mac](src/inlet.h) draw wider columns to fit their rendering budgets. All three use waterline depth to hide distant objects around bends. The computer versions update more slowly than the GBA.
 
-[Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/) inspired the use of precomputed views and shared graphics. Each port adapts the idea to its hardware. SNES runs in **Mode 1**. It selects one of 128 tilemaps built from a shared shoreline dictionary. Genesis also has 128 shoreline maps. Both draw raised ramps by mirroring half of the deck and use the swell under the ski to vary its ride height. The two machines project guide floats ahead of the ski using tables baked from the course. On machines with bitmap displays, the game selects strips or banks of pixels instead of indexing a hardware tilemap. The controller, gate tests, jump timing and race results run in the game.
+[Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/) inspired the use of precomputed views and shared graphics. Each port adapts the idea to its hardware. SNES runs in **Mode 1**. It selects one of 128 tilemaps built from a shared shoreline dictionary. Genesis also has 128 shoreline maps. Both draw raised ramps by mirroring half of the deck and use the swell under the ski to vary its ride height. Genesis projects guide floats ahead of the ski using tables baked from the course. On machines with bitmap displays, the game selects strips or banks of pixels instead of indexing a hardware tilemap. The controller, gate tests, jump timing and race results run in the game.
 
 ## Code by system
 
@@ -186,7 +186,7 @@ Follow the orange floats into the apex. The game uses precomputed spray paths to
 
 Hold A or Up to build speed. Release to coast, or press Down without throttle to brake. The ski carries a little sideways momentum, so ease off the stick early. Line up with the white chevron to climb the ramp and launch.
 
-Mode 1 combines shared tiles and 128 shoreline maps. The floats mark the racing line around the next bend.
+Mode 1 combines shared tiles and 128 shoreline maps. Line up between the striped gate posts and aim for the ramp chevrons.
 
 ### Macintosh II Mono
 

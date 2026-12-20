@@ -1,5 +1,5 @@
 import { panorama } from './channel.js';
-import { track, guides, floatTile } from './bay.js';
+import { track } from './bay.js';
 import { spray, wake } from './snes-spray.js';
 import { colors, skylineTile, oceanFrame, quadrant } from './snes-bay.js';
 
@@ -104,8 +104,6 @@ export function makeProject() {
       );
   }
   meter((j, p) => tile(poses, 216 + j, p));
-  const floats = guides(256);
-  for (let k = 0; k < 4; k++) tile(poses, 247 + k, floatTile(k));
   const inc = (path) => '\nincbin "' + path + '"\n';
   let asm =
     readFileSync(new URL('snes.asm', import.meta.url), 'utf8').replace(
@@ -118,13 +116,6 @@ export function makeProject() {
     '\nleads: db ' +
     course.lead.map((i) => i & 255) +
     '\n' +
-    floats
-      .map((m, k) =>
-        ['shift', 'height', 'span']
-          .map((name, j) => 'float' + name + k + ': db ' + m.map((v) => v[j] & 255) + '\n')
-          .join(''),
-      )
-      .join('') +
     soundtrack() +
     spray(poses, tile) +
     wake(poses, tile) +
