@@ -119,47 +119,84 @@ loop:
  lda joy,x
  sta buttons
  jsr tick
- lda yaw
- clc
+ lda helm
+ lsr
+ cmp #60
+ bcc :+
+ sbc #60
+: clc
  adc #2
- sta $de00
+ sta wave
  inc yaw
  lda yaw
  cmp #60
  bcc :+
  lda #0
  sta yaw
-: lda flip
+: clc
+ adc #2
+ sta $de00
+ lda flip
  eor #1
  sta flip
  ldx #0
- beq :+
-: lda flip
- beq first
-back:
- .repeat 8,k
- lda $8000+k*256,x
- sta $5800+k*256,x
- .endrepeat
- .repeat 4,k
- lda $8800+k*256,x
- sta $4800+k*256,x
- .endrepeat
- inx
- beq done
- jmp back
-first:
- .repeat 8,k
- lda $8000+k*256,x
- sta $5000+k*256,x
- .endrepeat
- .repeat 4,k
- lda $8800+k*256,x
- sta $4400+k*256,x
- .endrepeat
- inx
- beq done
+ lda flip
+ bne back
  jmp first
+back:
+ .repeat 6,k
+ lda $8200+k*256,x
+ sta $5800+512+k*256,x
+ .endrepeat
+ .repeat 3,k
+ lda $8900+k*256,x
+ sta $4800+256+k*256,x
+ .endrepeat
+ inx
+ bne back
+ lda wave
+ sta $de00
+: lda $8000,x
+ sta $5800,x
+ lda $8100,x
+ sta $5800+256,x
+ lda $8800,x
+ sta $4800,x
+ inx
+ bne :-
+ ldx #23
+: lda $8900,x
+ sta $4800+256,x
+ dex
+ bpl :-
+ jmp done
+first:
+ .repeat 6,k
+ lda $8200+k*256,x
+ sta $5000+512+k*256,x
+ .endrepeat
+ .repeat 3,k
+ lda $8900+k*256,x
+ sta $4400+256+k*256,x
+ .endrepeat
+ inx
+ bne first
+ lda wave
+ sta $de00
+: lda $8000,x
+ sta $5000,x
+ lda $8100,x
+ sta $5000+256,x
+ lda $8800,x
+ sta $4400,x
+ inx
+ bne :-
+ ldx #23
+: lda $8900,x
+ sta $4400+256,x
+ dex
+ bpl :-
+ jmp done
 done:
  bit $d011
  bmi done

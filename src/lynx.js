@@ -1,4 +1,5 @@
-import { source, ring, riderSprite } from './slalom.js';
+import { horizonView } from './bay.js';
+import { source, ring, surfSprite } from './slalom.js';
 import { palette, sea } from './sea.js';
 function crest(phase) {
   const data = Buffer.alloc(59 * 31 + 1);
@@ -20,7 +21,7 @@ function crest(phase) {
 export function makeProject() {
   const data = Buffer.alloc(524288);
   for (let n = 0; n < 48; n++) {
-    const f = sea(160, 102, n / 48),
+    const f = horizonView(sea(160, 102, n / 48), 160, 102, n / 48),
       start = 32768 + n * 10240;
     for (let i = 0; i < 8160; i++) data[start + i] = 16 * f[2 * i] + f[2 * i + 1];
     crest(n % 16).copy(data, start + 8192);
@@ -54,7 +55,7 @@ export function makeProject() {
 function actors() {
   const data = Buffer.alloc(12 * 54);
   for (let n = 0; n < 12; n++)
-    riderSprite([3, 6, 3, 0][n & 3] + (n & 4 ? 8 : 0), 12, 18).forEach(
+    surfSprite(n >= 8 ? [1, 2, 4, 5][n - 8] : [3, 6, 3, 0][n & 3] + (n & 4 ? 8 : 0), 12, 18).forEach(
       (c, i) => (data[n * 54 + (i >> 2)] |= c << (6 - 2 * (i & 3))),
     );
   return data;

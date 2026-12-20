@@ -1,4 +1,5 @@
-import { source as read, riderSprite, ring, table } from './slalom.js';
+import { horizonView } from './bay.js';
+import { source as read, surfSprite, ring, table } from './slalom.js';
 import { sea } from './sea.js';
 export function makeProject() {
   const palette = [
@@ -7,13 +8,13 @@ export function makeProject() {
   const data = Buffer.alloc(127 * 16384);
   for (let n = 0; n < 24; n++) {
     data.set(
-      sea(128, 128, n / 24).map((v) => palette[v]),
+      horizonView(sea(128, 128, n / 24), 128, 128, n / 24).map((v) => palette[v]),
       (n + 96) * 16384,
     );
   }
   for (let n = 0; n < 32; n++)
     data.set(
-      riderSprite(n, 16, 32).map((v) => (n < 16 ? [0, 0x88, 0x3e, 7] : [0, 0xb9, 0xbb, 0xbe])[v]),
+      surfSprite(n, 16, 32).map((v) => (n < 16 ? [0, 0x88, 0x3e, 7] : [0, 0xb9, 0xbb, 0xbe])[v]),
       120 * 16384 + n * 512,
     );
   for (let n = 0; n < 16; n++) {

@@ -124,9 +124,9 @@ int main(bool hard) {
   fmInit();
   VDP_setEnable(TRUE);
   u16 age = 0, was = 0, tick = 0, dir = 0, dive = 0, view = 1, phase = 0;
-  static const u16 route[] = {160, 98,  212, 156, 246, 144,
-                              78,  168, 234, 134, 206, 106};
   u16 gate = 0, hits = 0, done = 0, gas = 0;
+  int section = 0, bearing = 0;
+  DMA_doDma(DMA_VRAM, (void *)(actors + 360160), 0xf000, 64, 2);
   u16 lap = 0, chain = 0, air = 0, surge = 0, visible = 0;
   s16 sx0 = 0, sx1 = 0, sx2 = 0, sy0 = 0, sy1 = 0, sy2 = 0;
   u16 life0 = 32, life1 = 32, life2 = 32;
@@ -143,6 +143,7 @@ int main(bool hard) {
         done = 2;
       else if (done == 2) {
         lap = chain = air = surge = gate = hits = done = age = dive = 0;
+        section = bearing = 0;
         x = 160;
         gap = 50;
         pilot = 196;
@@ -150,7 +151,7 @@ int main(bool hard) {
       }
     } else {
       dir = dx > 0 ? 2 : dx < 0 ? 6 : 0;
-      x += dx * (air ? 1 : 2);
+      x += dx * 2;
       if (air && !--air) {
         // Touch down straight for an exit burst.
         surge = !dx && dy > 0 ? 24 : 0;
@@ -165,7 +166,7 @@ int main(bool hard) {
       y = 159 + ((tick >> 2) & 3) - ((air * (56 - air)) >> 4);
       if (surge)
         surge--;
-      int post = lap == 1 ? 320 - route[gate] : route[gate];
+      int post = 160 + leads[section] * (lap == 1 ? -1 : 1);
       if (gas)
         running = 1;
       if (running) {
@@ -175,6 +176,15 @@ int main(bool hard) {
       }
       if (gas && (surge || !(tick & 1) || (chain >= 4 && (tick & 7) == 1)) &&
           ++age) {
+        x -= forces[section] * (lap == 1 ? -3 : 3);
+        if (x < 18)
+          x = 18;
+        if (x > 302)
+          x = 302;
+        if (++section == 720)
+          section = 0;
+        bearing = (bearings[section] * (lap == 1 ? -1 : 1)) & 127;
+        post = 160;
         if (gap > 0)
           gap--;
         if (age >= 60) {
@@ -198,8 +208,8 @@ int main(bool hard) {
         }
       }
       if (!done)
-        post = lap == 1 ? 320 - route[gate] : route[gate];
-      ax = done ? 160 : post + ((160 - (s16)post) * (60 - (s16)age) >> 7);
+        post = 160 + leads[section] * (lap == 1 ? -1 : 1);
+      ax = done ? 160 : post;
       ay = done ? 104 : 78 + age / 2 + (age * age * 15 >> 10);
     }
     u16 pose =
@@ -282,6 +292,11 @@ int main(bool hard) {
         sprite(x - 4 + ((j & 1) ? 1 : -1) * (10 + v),
                y - 4 - ((v * (15 - v)) >> 3), 96);
     }
+    if (life0 < 24) {
+      const signed char *f = foam + life0 * 12;
+      for (int j = 0; j < 12; j += 2)
+        sprite(sx0 - 4 + f[j], sy0 - f[j + 1], 96);
+    }
     if (age < 18)
       for (int j = 0; j < 3; j++) {
         int dt = age - (j & 3);
@@ -289,6 +304,13 @@ int main(bool hard) {
           continue;
         int ux = 4 + ((dt * (j + 3)) >> 2), uy = (dt * (17 - j - dt)) >> 2;
         sprite(ax - 4 + ((j & 1) ? ux : -ux), ay - 4 - uy, 96);
+      }
+    if (!done)
+      for (int k = 0; k < 4 && num < 77; k++) {
+        const signed char *m = marks + (720 * k + section) * 3;
+        int cx = 156 + (lap == 1 ? -m[0] : m[0]);
+        sprite(cx - m[2], m[1] - 6, 512 + k);
+        sprite(cx + m[2], m[1] - 6, 512 + k);
       }
     sat[num * 4 - 3] = 0;
     music(tick++, surge, air == 55 ? 32 : 0);
@@ -298,6 +320,9 @@ int main(bool hard) {
     if (!(phase & 1))
       DMA_doDma(DMA_VRAM, (void *)(data), 45440, 1360, 2);
     DMA_doDma(DMA_VRAM, sat, 0xf800, num * 4, 2);
+    if (phase)
+      DMA_doDma(DMA_VRAM, (void *)(world + 48UL * 32768 + 1024UL * bearing),
+                view & 1 ? 0xe000 : 0xc000, 512, 2);
     moveWater(view, phase++);
     if (phase == 2) {
       phase = 0;

@@ -17,7 +17,13 @@ result=$ae
 power=$af
 lapNo=$b4
 charge=$b5
+helm=$b6
+oldHelm=$b7
+burst=$b8
 init:
+ lda #0
+ sta helm
+ sta burst
  lda #0
  sta lapNo
  sta charge
@@ -80,6 +86,15 @@ driving:
  bcc :+
  dec swX
  dec swX
+: lda burst
+ beq :+
+ dec burst
+ lda burst
+ lsr
+ lsr
+ tax
+ lda splashPose,x
+ sta face
 : lda swTime
  and #8
  ora face
@@ -96,6 +111,9 @@ driving:
  sec
  sbc jumpArc,x
  dec swDir
+ bne :+
+ ldx #16
+ stx burst
 : sta swY
  lda buttons
  and #17
@@ -139,12 +157,13 @@ roll:
  bcc :+
  lda #13
 : sta swell
+ jsr turnView
 stop:
  rts
 cross:
  lda swX
  sec
- sbc ringX
+ sbc #80
  clc
  adc #21
  cmp #43
@@ -219,5 +238,56 @@ finish:
  rts
 jumpArc: .byte 0,0,0,0,3,7,11,15,18,21,24,26,28,30,31,32,33,33,33,32,31,30,28,26,24,21,18,15,11,7,4,2,0
 approach: .byte 69,70,71,72,73,74,75,76,77,79,81,83,85,87,89,91,93,95,97,99,102,105,108,111,114,117,120,124,128,132,136,140
-course: .byte 80,49,106,78,123,72,39,84,117,67,103,53
+splashPose: .byte 5,4,2,1
+course: .byte 80,80,80,80,80,80,80,80,80,80,80,80
+turnView:
+ lda helm
+ sta oldHelm
+ lda gate
+ asl
+ asl
+ asl
+ asl
+ sta helm
+ lda swAge
+ lsr
+ lsr
+ lsr
+ lsr
+ ora helm
+ tax
+ lda lapNo
+ cmp #1
+ beq mirrorBay
+ lda #80
+ clc
+ adc bends,x
+ sta ringX
+ lda headings,x
+ jmp steerBay
+mirrorBay:
+ lda #80
+ sec
+ sbc bends,x
+ sta ringX
+ lda #128
+ sec
+ sbc headings,x
+ and #127
+steerBay:
+ sta helm
+ lda oldHelm
+ sec
+ sbc helm
+ asl
+ clc
+ adc swX
+ cmp #18
+ bcs :+
+ lda #18
+: cmp #143
+ bcc :+
+ lda #142
+: sta swX
+ rts
 bob: .byte 145,143,141,141,142,144,146,149,149,148,145,144,143,144,146,147

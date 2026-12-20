@@ -1,9 +1,10 @@
-import { source, riderSprite, ring, table } from './slalom.js';
+import { horizonView } from './bay.js';
+import { source, surfSprite, ring, table } from './slalom.js';
 import { sea } from './sea.js';
 export function makeProject() {
   const views = Buffer.alloc(15 * 32768);
   for (let i = 0; i < 60; i++) {
-    const pix = sea(160, 96, i / 60);
+    const pix = horizonView(sea(160, 96, i / 60), 160, 96, i / 60);
     for (let k = 0; k < pix.length; k++) {
       const val = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 0, 1, 2, 3, 1, 0][pix[k]];
       views[i * 8192 + (k >> 2)] |= val << (6 - 2 * (k & 3));
@@ -20,7 +21,7 @@ export function makeProject() {
   }
   const sprites = Buffer.alloc(32 * 128);
   for (let i = 0; i < 32; i++) {
-    const data = riderSprite(i, 12, 28);
+    const data = surfSprite(i, 12, 28);
     for (let y = 0; y < 28; y++)
       for (let x = 0; x < 12; x++) {
         const c = data[y * 12 + x];

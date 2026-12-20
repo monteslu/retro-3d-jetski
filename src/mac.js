@@ -1,3 +1,4 @@
+import { horizonView } from './bay.js';
 import { light, color } from './gba-light.js';
 import { engine, source } from './common.js';
 import { sea, palette } from './sea.js';
@@ -8,7 +9,7 @@ export function makeProject(mono = true) {
     pal = palette.map((c) => ((c >> 16) * 3 + ((c >> 8) & 255) * 6 + (c & 255)) / 10);
   const maps = [];
   for (let i = 0; i < n; i++) {
-    const f = (mono ? sea : light)(w, h, i / n);
+    const f = horizonView((mono ? sea : light)(w, h, i / n), w, h, i / n);
     if (!mono) {
       maps.push(Buffer.from(f));
       continue;

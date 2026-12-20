@@ -167,8 +167,7 @@ loop:
  .repeat 64,j
  sta $200+4*j
  .endrepeat
- ldx swX
- lda scale,x
+ lda hull
  sec
  sbc #12
  sta xpos
@@ -194,20 +193,13 @@ loop:
  clc
  adc #j
  sta $201+j*4
- lda deep
- lsr
- lsr
- lsr
- lsr
+ lda #0
  sta $202+j*4
  .endrepeat
  lda result
- bne score
- ldx ringX
- lda scale,x
- sec
- sbc #8
- sta xpos
+ beq :+
+ jmp score
+:
  lda swAge
  lsr
  lsr
@@ -222,18 +214,37 @@ loop:
  asl
  ora #128
  sta base
+ lda kind
+ bne :+
+ jsr kicker
+ jmp effects
+: lda post
+ sec
+ sbc #8
+ sta xpos
  ldx #48
  jsr pole
- lda xpos
+ ldx kind
+ lda post
  clc
- adc swell
- adc swell
- adc #26
- sta xpos
- jsr pole
- jsr kicker
+ adc pointerSide,x
+ sta $297
+ lda ypos
+ clc
+ adc #20
+ sta $294
+ lda #254
+ sta $295
+ lda #0
+ ldy kind
+ cpy #2
+ bne :+
+ lda #$40
+: sta $296
+effects:
  jsr spray
  jsr rival
+ jsr impact
 score:
  lda lapNo
  cmp #3
@@ -302,8 +313,11 @@ score:
  clc
  adc #4
  sta $5122
- lda pages,x
+ ldx pan
+ lda quadrant,x
  sta $5130
+ lda bearingBank,x
+ sta $5115
  lda wave
  lsr
  lsr
@@ -320,10 +334,7 @@ score:
  sta ptr
  ldy #0
  sta bearingPtr
- ldx swX
- lda bearing,x
- clc
- adc #$a0
+ lda bearingPage,x
  sta bearingPtr+1
 : lda (bearingPtr),y
  sta $5c00,y
@@ -342,11 +353,11 @@ score:
  .endrepeat
  inc clock
  lda clock
- and #1
+ and #3
  bne :+
  inc wave
  lda wave
- cmp #48
+ cmp #12
  bcc :+
  lda #0
  sta wave
@@ -355,10 +366,13 @@ score:
 ; Read the previous displayed phase before switching banks.
 follow:
  lda ptr+1
- beq @flat
+ bne :+
+ lda #144
+ sta swY
+ jmp @flat
+:
  dec ptr+1
- ldx swX
- lda scale,x
+ lda hull
  lsr
  lsr
  ora #192
@@ -370,12 +384,15 @@ follow:
  clc
  adc #186
  sta waterline
- lda swDir
- bne @flat
  lda temp
  clc
  adc #144
- sta swY
+ ldx swDir
+ beq :+
+ lda #144
+ sec
+ sbc jumpArc,x
+: sta swY
 @flat:
  lda power
  bne @race
@@ -409,8 +426,12 @@ follow:
  bcs @steer
  inc gap
 @steer:
+ lda ringX
+ clc
+ adc turn
+ sta temp
  lda pilot
- cmp ringX
+ cmp temp
  beq @done
  bcc @right
  dec pilot
@@ -433,8 +454,11 @@ rival:
  tax
  lda boats,x
  sta base
- ldx pilot
- lda scale,x
+ lda pilot
+ sec
+ sbc swX
+ clc
+ adc hull
  sec
  sbc #8
  sta xpos
@@ -465,49 +489,50 @@ rival:
  rts
 boats: .byte 236,230,224,120,114,108,102,96
 kicker:
- ldx ringX
- lda scale,x
+ lda post
  sec
- sbc #16
+ sbc #24
  sta xpos
+ lda swell
+ and #1
+ beq :+
+ lda #18
+: clc
+ adc #144
+ sta base
  ldy #0
- ldx #0
+ ldx #48
 @part:
- txa
- and #3
- asl
- asl
- asl
+ lda dockX,y
  clc
  adc xpos
- sta $297,y
- txa
- and #4
- asl
+ sta $203,x
+ lda dockY,y
  clc
  adc ypos
- adc #25
- sta $294,y
- txa
+ sta $200,x
+ tya
  clc
  adc base
- adc #16
- sta $295,y
+ sta $201,x
  lda #0
- sta $296,y
- iny
- iny
- iny
- iny
+ sta $202,x
  inx
- cpx #8
+ inx
+ inx
+ inx
+ cpx #112
+ bne :+
+ ldx #160
+: iny
+ cpy #18
  bne @part
  rts
+dockX: .byte 0,8,16,24,32,40,0,8,16,24,32,40,0,8,16,24,32,40
+dockY: .byte 17,17,17,17,17,17,25,25,25,25,25,25,33,33,33,33,33,33
 depthY: .byte 39,40,41,42,43,44,45,46,47,48,50,52,54,56,58,60,62,65,68,71,75,79,83,88,93,99,106,113,121,130,140,151
 spray:
  ldx gate
- cpx #11
- bcs @foam
  lda course+1,x
  ldy lapNo
  cpy #1
@@ -515,17 +540,36 @@ spray:
  lda #160
  sec
  sbc course+1,x
-: tax
- lda scale,x
+: sec
+ sbc swX
+ cmp #128
+ ror
+ cmp #128
+ ror
+ clc
+ adc hull
+ clc
+ adc farX
+ sec
+ sbc #12
+ sta $287
+ clc
+ adc #16
+ sta $28b
+ lda hull
+ clc
+ adc aheadX
+ sta $2ab
+ lda #79
+ sta $2a8
+ lda #214
+ sta $2a9
+ lda #1
+ sta $2aa
+ lda swell
  lsr
  clc
- adc #49
- sta $287
- adc #22
- sta $28b
- lda swell
- clc
- adc #64
+ adc #65
  sta $284
  sta $288
  lda #214
@@ -533,12 +577,12 @@ spray:
  sta $289
  lda #1
  sta $286
+ lda #0
  sta $28a
 @foam:
  lda swDir
  beq @water
- ldx swX
- lda scale,x
+ lda hull
  sec
  sbc #4
  sta $2b7
@@ -548,14 +592,11 @@ spray:
  sta $2b6
  lda waterline
  sta $2b4
- lda swDir
- cmp #4
- bcs @end
+ rts
 @water:
  lda power
  beq @end
- ldx swX
- lda scale,x
+ lda hull
  sec
  sbc #16
  sta $28f
@@ -581,14 +622,7 @@ spray:
 @end:
  rts
 pole:
- cpx #48
- bne :+
- lda xpos
- sec
- sbc #13
- sbc swell
- sta xpos
-: ldy #0
+ ldy #0
 @next:
  tya
  and #1
@@ -609,11 +643,9 @@ pole:
  clc
  adc base
  sta $201,x
- cpx #80
- lda #1
- bcc :+
- lda #0
-: sta $202,x
+ lda kind
+ and #1
+ sta $202,x
  inx
  inx
  inx
@@ -622,6 +654,62 @@ pole:
  cpy #8
  bne @next
  rts
+impact:
+ ldx impactAge
+ bne :+
+ rts
+: lda impactSpread,x
+ sta temp
+ lda landingY
+ sec
+ sbc impactRise,x
+ sta row
+ ; The two fans break into droplets. Their origin stays on the water.
+ .repeat 4,j
+ lda landingX
+ sec
+ sbc temp
+ sbc #6
+ sta $2df+j*8
+ lda landingX
+ clc
+ adc temp
+ sta $2e3+j*8
+ lda row
+ sta $2dc+j*8
+ clc
+ adc #(j .mod 3)+1
+ sta $2e0+j*8
+ txa
+ lsr
+ and #7
+ clc
+ adc #242
+ .if j=0
+ txa
+ and #3
+ clc
+ adc #250
+ .endif
+ sta $2dd+j*8
+ sta $2e1+j*8
+ lda #2
+ sta $2de+j*8
+ lda #$42
+ sta $2e2+j*8
+ lda temp
+ sec
+ sbc #4
+ bcs :+
+ lda #3
+: sta temp
+ lda row
+ clc
+ adc #7
+ sta row
+ .endrepeat
+ rts
+pointerSide: .byte 0,6,242
 dirs:.byte 0,2,8,0
 tens:.byte 192,192,192,192,192,192,192,192,192,192,193,193,193
 units:.byte 192,193,194,195,196,197,198,199,200,201,192,193,194

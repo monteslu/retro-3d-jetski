@@ -5,7 +5,7 @@ expand:
  movea.l 24(%sp),%a0
  movea.l 28(%sp),%a2
  lea atlas,%a1
- moveq #49,%d2
+ moveq #13,%d2
  tst.w 32(%sp)
  beq 1f
  lea 560(%a0),%a0

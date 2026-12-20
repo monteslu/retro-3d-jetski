@@ -1,3 +1,4 @@
+import { panorama, track, guides, floatTile } from './bay.js';
 import { spray, wake } from './snes-spray.js';
 import { colors, skylineTile, oceanFrame, quadrant } from './snes-bay.js';
 
@@ -21,8 +22,17 @@ export function makeProject() {
   const ocean = Buffer.alloc(32768),
     foam = Buffer.alloc(16384),
     poses = Buffer.alloc(16384);
+  const { dict, map: skyMap } = panorama(128, 256, 32, true);
+  dict.forEach((t, i) => tile(ocean, i, t));
+  const course = track(60);
   const tiles = [],
-    files = { 'sea.bin': ocean, 'foam.bin': foam, 'poses.bin': poses };
+    files = {
+      'sky0.bin': skyMap.subarray(0, 32768),
+      'sky1.bin': skyMap.subarray(32768, 65536),
+      'sea.bin': ocean,
+      'foam.bin': foam,
+      'poses.bin': poses,
+    };
   const banks = Array.from({ length: 12 }, () => Buffer.alloc(32768));
   for (let n = 0; n < 64; n++) {
     const image = oceanFrame(n),
@@ -32,7 +42,7 @@ export function makeProject() {
       const t = block(image, j);
       if (j < 256) {
         const sky = skylineTile(j);
-        if (!n) tile(ocean, j, sky.data);
+
         buf.writeUInt16LE(j | 0x2000 | (sky.index << 10), at + 2 * j);
       } else tiles.push(t);
     }
@@ -92,9 +102,25 @@ export function makeProject() {
       );
   }
   for (const draw of [challenger, meter]) draw((j, p) => tile(poses, 216 + j, p));
+  const floats = guides(256);
+  for (let k = 0; k < 4; k++) tile(poses, 247 + k, floatTile(k));
   const inc = (path) => '\nincbin "' + path + '"\n';
   let asm =
     readFileSync(new URL('snes.asm', import.meta.url), 'utf8') +
+    'bearings: db ' +
+    course.direction +
+    '\nforces: db ' +
+    course.force.map((i) => i & 255) +
+    '\nleads: db ' +
+    course.lead.map((i) => i & 255) +
+    '\n' +
+    floats
+      .map((m, k) =>
+        ['shift', 'height', 'span']
+          .map((name, j) => 'float' + name + k + ': db ' + m.map((v) => v[j] & 255) + '\n')
+          .join(''),
+      )
+      .join('') +
     soundtrack() +
     spray(poses, tile) +
     wake(poses, tile) +
@@ -106,6 +132,6 @@ export function makeProject() {
     files['map' + i + '.bin'] = buf;
     asm += 'org $' + (131 + i).toString(16) + '8000' + inc('map' + i + '.bin');
   });
-  asm += 'org $8fffff\ndb $ff\n';
+  asm += 'org $908000\nincbin "sky0.bin"\norg $918000\nincbin "sky1.bin"\norg $9fffff\ndb $ff\n';
   return { asm, files, ext: 'sfc' };
 }

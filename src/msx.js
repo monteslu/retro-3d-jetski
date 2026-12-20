@@ -1,3 +1,4 @@
+import { track } from './bay.js';
 import { readFileSync } from 'node:fs';
 import { bake, table, palette, actor } from './water-tiles.js';
 const read = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
@@ -87,6 +88,18 @@ export function makeProject(plus = false) {
         Number(plus) +
         '\n' +
         table('palette', paletteBytes) +
+        table(
+          'yawTable',
+          track(48).direction.map((i) => Math.floor((i * 48) / 128)),
+        ) +
+        table(
+          'drift',
+          track(48).force.map((i) => i & 255),
+        ) +
+        table(
+          'leadIn',
+          track(48).lead.map((i) => i & 255),
+        ) +
         read('msx.c').replace('/*PAD*/', read('water-pad.c')),
     },
     pack(b) {

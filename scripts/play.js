@@ -36,25 +36,41 @@ try {
     step(100, 'a', 'b', 'up'),
   ];
   const win = process.argv.includes('--win');
-  if (['sms', 'gg', 'msx', 'msx2', 'gb', 'gbc', 'atari2600'].includes(platform)) {
-    const gb = platform === 'gb' || platform === 'gbc',
-      vcs = platform === 'atari2600';
-    const course = vcs
-      ? [80, 41, 93, 126, 75, 36, 103]
-      : gb
-        ? [80, 48, 104, 80, 120, 72, 40, 80, 112, 64, 96, 48]
-        : [128, 96, 152, 128, 168, 120, 88, 128, 160, 112, 144, 96];
+  // Normal pad input only. Turn into the apex and unwind before the next gate.
+  const bends = [0, -16, 30, -10, 28, 32];
+  if (['sms', 'gg', 'msx', 'msx2', 'gb', 'gbc'].includes(platform)) {
+    const gb = platform.startsWith('gb');
     route = [];
-    let last = course[0];
-    for (const [i, goal] of course.entries()) {
-      const speed = vcs || gb ? 1 : 1.5,
-        dx = goal - last;
-      const duration = vcs ? 88 : gb ? (i < 4 ? 48 : 40) : i < 4 ? 96 : 78;
-      const turn = Math.min(duration - 3, Math.round(Math.abs(dx) / speed));
-      if (turn) route.push(step(turn, 'a', 'up', dx > 0 ? 'right' : 'left'));
-      route.push(step(duration - turn, 'a', 'up'));
-      last += turn * speed * Math.sign(dx);
-      if (!gb && i === 6) break;
+    for (let i = 0; i < 7; i++) {
+      const dx = bends[i % 6],
+        tick = gb ? (platform === 'gb' ? 3 : 4) : 2;
+      const duration = tick * (gb ? (i < 4 ? 24 : 20) : i < 4 ? 48 : 39);
+      const steer = tick * Math.round(Math.abs(dx) * (gb ? 0.5 : 2 / 3));
+      if (steer) route.push(step(steer, 'a', 'up', dx > 0 ? 'right' : 'left'));
+      route.push(step(duration - steer, 'a', 'up'));
+    }
+  }
+  const ticks = { atari7800: 1, pce: 1, atari5200: 1, c64: 2, gametank: 2, lynx: 4 };
+  if (ticks[platform]) {
+    const scale = ticks[platform];
+    route = [];
+    for (let i = 0; i < Math.ceil(12 / scale) + 1; i++) {
+      const duration = (i === 0 ? 54 : i < 4 ? 52 : 43) * scale,
+        turn = bends[i % 6];
+      const steer = Math.abs(turn) * scale,
+        coast = Math.floor((duration - steer) / 2);
+      if (steer) route.push(step(coast, 'a', 'up'), step(steer, 'a', 'up', turn > 0 ? 'right' : 'left'));
+      route.push(step(steer ? duration - coast - steer : duration, 'a', 'up'));
+    }
+  }
+  if (platform === 'atari2600') {
+    route = [];
+    let x = 80;
+    for (const goal of [80, 41, 93, 126, 75, 36, 103]) {
+      const n = Math.abs(goal - x);
+      if (n) route.push(step(n, 'a', 'up', goal > x ? 'right' : 'left'));
+      route.push(step(88 - n, 'a', 'up'));
+      x = goal;
     }
   }
   if (platform === 'gba') {
@@ -73,31 +89,35 @@ try {
   if (['nes', 'genesis', 'snes'].includes(platform)) {
     const nes = platform === 'nes',
       snes = platform === 'snes';
-    const center = nes ? 80 : snes ? 128 : 160;
-    let last = center;
     route = [];
-    const gates = nes
-      ? [80, 49, 106, 78, 123, 72, 39, 84, 117, 67, 103, 53]
-      : snes
-        ? [128, 78, 170, 125, 197, 115, 62, 134, 187, 107, 165, 85]
-        : [160, 98, 212, 156, 246, 144, 78, 168, 234, 134, 206, 106];
-    for (let i = 0; i < (win ? 36 : nes ? 12 : 5); i++) {
-      const goal = gates[i % 12],
-        target = i >= 12 && i < 24 ? center * 2 - goal : goal;
+    for (let i = 0; i < (win ? 36 : nes ? 12 : 6); i++) {
       const duration = nes ? (i === 0 ? 54 : i < 4 ? 52 : 43) : i < 4 ? 120 : 96;
-      // On the Mega Drive steering travel halves in the air.
-      const diff = target - last;
-      let n = 0;
-      while (Math.abs(target - last) > 1 && n < duration - 3) {
-        last += Math.sign(diff) * (snes || (!nes && n < 56) ? 1 : 2);
-        n++;
-      }
+      const diff = bends[i % 6] * (i >= 12 && i < 24 ? -1 : 1);
+      const distance = Math.abs(diff) * (nes ? 1 : snes ? 2 : 3);
+      const n = nes || snes ? distance : distance / 2;
+      const coast = nes ? 0 : Math.floor((duration - n) / 2);
+      if (coast) route.push(step(coast, 'a'));
       if (n) route.push(step(n, 'a', diff > 0 ? 'right' : 'left'));
-      route.push(step(duration - n, 'a'));
+      route.push(step(duration - n - coast, 'a'));
     }
     if (win) route.push(step(90, 'a'));
   }
-  if (win && platform === 'gba') {
+  const sample = !win && !process.argv.includes('--finish');
+  if (sample && ['mac', 'maccolor', 'amiga'].includes(platform)) {
+    // Let the pack clear the line and film the first headland.
+    const amiga = platform === 'amiga';
+    await seq(step(amiga ? 1060 : 470, 'up', 'a'));
+    route = [
+      step(120, 'a', 'up'),
+      step(amiga ? 68 : 26, 'a', 'up', 'left'),
+      step(154, 'a', 'up'),
+      step(amiga ? 55 : 24, 'a', 'up', 'right'),
+      step(160, 'a', 'up'),
+      step(190, 'a', 'up'),
+      step(210, 'a', 'up'),
+    ];
+  }
+  if ((win || sample) && platform === 'gba') {
     // Each character holds A and the indicated direction for 16 frames.
     // Pulse turbo every third input. No savestates or memory writes.
     const line = [
@@ -115,6 +135,11 @@ try {
       step(16, 'a', ...(i % 3 === 1 ? ['b'] : []), ...(d === '.' ? [] : [d === 'L' ? 'left' : 'right'])),
     );
     route.push(step(60, 'a'));
+    if (sample) {
+      await seq(...route.slice(0, 12));
+      await seq(...route.slice(12, 24));
+      route = route.slice(24, 84);
+    }
   }
   if (win) {
     if (!['gba', 'snes', 'nes', 'genesis'].includes(platform))

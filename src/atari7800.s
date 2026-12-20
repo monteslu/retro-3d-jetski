@@ -10,6 +10,7 @@ slot=$95
 ringRow=$96
 craftRow=$97
 ink=$98
+pending=$9c
 boot:
  sei
  cld
@@ -53,6 +54,13 @@ boot:
  sta $2780,x
  dex
  bpl :-
+ ldx #64
+: lda $ab00,x
+ sta $2600,x
+ inx
+ bne :-
+ lda #0
+ sta pending
  jsr init
  lda #29
  sta yaw
@@ -115,6 +123,17 @@ prepare:
  sta craftRow
  lda #0
  sta $9b
+ ; Cache the selected shoreline palette during blanking. MARIA can
+ ; then change water banks without altering the new display list.
+ ldx helm
+ lda headBanks,x
+ sta pending
+ sta $8000
+ ldx #63
+: lda $ab00,x
+ sta $2600,x
+ dex
+ bpl :-
  ldx #0
 zone:
  ldy #0
@@ -126,7 +145,7 @@ zone:
  iny
  stx slot
  ldx $9b
- lda $ab00+k,x
+ lda $2600+k,x
  ldx slot
  sta (ptr),y
  iny
@@ -211,7 +230,7 @@ loopWait:
  bmi loopWait
 : bit $28
  bpl :-
- lda yaw
+ lda pending
  sta $8000
  lda #$27
  sta $2c
@@ -259,7 +278,14 @@ inks:
  .byte 27+32*((i>=17)+2*(i<8))
 .endrepeat
 irq:
+ pha
+ lda yaw
+ sta $8000
+ pla
  rti
+headBanks:
+ .byte 0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,7,8,8,8,8,9,9,9,9,10,10,10,10,11,11,11,11,11,12,12,12,12,13,13,13,13,14,14,14,14,15,15,15,15,15,16,16,16,16,17,17,17,17,18,18,18,18,18,19,19,19,19,20,20,20,20,21,21,21,21,22,22,22,22,22,23,23,23,23,24,24,24,24,25,25,25,25,26,26,26,26,26,27,27,27,27,28,28,28,28,29,29,29,29
+
 colors:
  .byte $86,$98,$9e,0,$98,$ab,$0e,0,$98,$ac,$0e,0,$c4,$ac,$0e,0
  .byte $98,$c6,$cc,0,$00,$36,$0e,0,$80,$86,$ac,0,$72,$ae,$0f,0
@@ -267,7 +293,7 @@ empty: .byte 0,0
 .macro list base
  .byte 15,>empty,<empty
  .repeat 26,i
- .byte 7,>(base+i*128),<(base+i*128)
+ .byte 7+128*(i=8),>(base+i*128),<(base+i*128)
  .endrepeat
  .repeat 4
  .byte 15,>empty,<empty

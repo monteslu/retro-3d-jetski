@@ -1,3 +1,4 @@
+import { track } from './bay.js';
 import { readFileSync } from 'node:fs';
 import { bake, palette, tileActor } from './water-tiles.js';
 const ramps = [
@@ -59,7 +60,7 @@ export function makeProject(mono = false) {
     pack(indices, pattern, id ^ 128);
     return slot;
   });
-  for (let j = 0; j < 360; j++) attr[((j / 20) | 0) * 32 + (j % 20)] = j < 120 ? bright[maps[0][j]] : 0;
+  for (let j = 0; j < 360; j++) attr[((j / 20) | 0) * 32 + (j % 20)] = 0;
   for (let n = 0; n < 12; n++)
     tileActor(((n / 3) | 0) * 2, n % 3, (t, j) =>
       pack(
@@ -73,6 +74,9 @@ export function makeProject(mono = false) {
   for (let j = 0; j < 48; j++) {
     const start = j * 16384;
     maps[j].forEach((v, k) => (world[start + 32 * ((k / 20) | 0) + (k % 20)] = v));
+    maps[j]
+      .slice(0, 120)
+      .forEach((v, k) => (world[start + 576 + 32 * Math.floor(k / 20) + (k % 20)] = bright[v]));
     const s = stamps[j];
     world.set([s.length / 3, ...s], start + 1024);
     asm +=
@@ -86,7 +90,15 @@ export function makeProject(mono = false) {
   }
   return {
     ext: mono ? 'gb' : 'gbc',
-    asm,
+    asm:
+      asm +
+      '\nSECTION "Helm", ROM0\nTurnTable: db ' +
+      track(24).direction.map((i) => Math.floor((i * 48) / 128) + 1) +
+      '\nPushTable: db ' +
+      track(24).force.map((i) => i & 255) +
+      '\nLookTable: db ' +
+      track(24).lead.map((i) => i & 255) +
+      '\n',
     files: {
       'patterns.bin': pattern,
       'ocean.bin': world,

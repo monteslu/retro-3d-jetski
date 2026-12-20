@@ -131,12 +131,10 @@ loop:
  sta buttons
  jsr tick
  jsr music
- inc angle
- lda angle
- cmp #24
- bcc :+
- stz angle
-: lda visible
+ lda swTime
+ and #15
+ sta angle
+ lda visible
  eor #2
  asl
  asl
@@ -174,6 +172,45 @@ loop:
  lda #1
  sta $4006
  ldy #6
+: ldx #0
+: dex
+ bne :-
+ dey
+ bne :--
+ .endrepeat
+ ldx helm
+ lda horizonBank,x
+ sta angle
+ lda angle
+ lsr
+ lsr
+ ora hidden
+ sta $2005
+ lda #64
+ sta $4004
+ lda #37
+ sta $4005
+ .repeat 2,i
+ lda angle
+ lsr
+ lda #0
+ ror
+ ora #64*(i .mod 2)
+ sta $4002
+ lda angle
+ lsr
+ lsr
+ lda #0
+ ror
+ ora #64*(i/2)
+ sta $4003
+ lda #64*(i .mod 2)
+ sta $4000
+ lda #64*(i/2)
+ sta $4001
+ lda #1
+ sta $4006
+ ldy #4
 : ldx #0
 : dex
  bne :-
@@ -277,6 +314,7 @@ wait:
  jmp loop
 
 
+horizonBank: .byte 0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9,9,9,10,10,10,10,10,11,11,11,11,11,12,12,12,12,12,12,13,13,13,13,13,14,14,14,14,14,15,15,15,15,15,15,16,16,16,16,16,17,17,17,17,17,18,18,18,18,18,18,19,19,19,19,19,20,20,20,20,20,21,21,21,21,21,21,22,22,22,22,22,23,23,23,23,23
 dirs: .byte 0,2,8,0,1,3,9,1,4,6,12,4,0,2,8,0
 stampPic:
  sta cols

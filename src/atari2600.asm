@@ -1,6 +1,7 @@
 ; Lower switchable 2 KiB banks are mapped at $1000. Code shared across
 ; switches and the display kernel live in the upper 2 KiB at $1800.
 lap=$84
+foam=$86
 air=$83
 gates=$81
 ended=$82
@@ -62,14 +63,23 @@ East
     bcs Bob
     inc tx
 Bob
-    lda tick
-    and #3
+    lda ended
     bne Action
-    inc angle
-    lda angle
-    cmp #88
-    bcc MoveY
-    lda #0
+    lda spin
+    lsr
+    lsr
+    clc
+    ldx gates
+    adc TurnOffset,x
+    tax
+    lda Line,x
+    sta angle
+    lda lap
+    cmp #1
+    bne MoveY
+    lda #87
+    sec
+    sbc angle
     sta angle
 MoveY
 Action
@@ -94,6 +104,10 @@ Race
     ldx air
     beq OnWater
     dec air
+    bne Falling
+    lda #16
+    sta foam
+Falling
     dex
     lda Arc,x
     sta ty
@@ -185,6 +199,10 @@ Lost
     rts
 Arc
     .byte 29,28,27,27,26,25,25,24,23,23,22,22,22,21,21,21,21,20,20,20,20,20,20,20,20,20,21,21,21,21,22,22,22,23,23,24,25,25,26,27,27,28,29
+TurnOffset
+    .byte 0,11,22,33,44,55,66
+Line
+    .byte TURNLINE
 Route
     .byte 72,33,85,118,67,28,95
 Music
@@ -257,6 +275,23 @@ PaintRow
     inx
     dec keys
     bne PaintRow
+    lda foam
+    beq Dry
+    dec foam
+    lda #$0e
+    sta ink-6,y
+    sta ink-5,y
+    sta ink-4,y
+    lda #$ff
+    sta shape-6,y
+    lda foam
+    lsr
+    ora #$c3
+    sta shape-5,y
+    lda #$81
+    ora shape-4,y
+    sta shape-4,y
+Dry
     lda spin
     lsr
     lsr

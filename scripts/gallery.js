@@ -47,7 +47,7 @@ a:hover,a:focus{color:white}
 <main><small>19 systems  /  20 builds  /  Made with romdev</small><h1>REEF RUSH</h1>
 <p>Play a recording or download the game for your system. Hold Up to accelerate and steer with Left and Right.</p>
 <p><b>Crater Atoll</b> &nbsp; Race three laps. Follow the arrows and cross rival wakes. Straighten out or hold Down before landing a jump. Tap B on GBA for turbo. On Mac use Space or Z. On Amiga use Fire.</p>
-<p><b>Sprint</b> &nbsp; Aim for the ramp. Clear 9 of 12 gates per lap, or 5 of 7 on Atari 2600. Lap two is mirrored. On NES, Genesis and SNES, beat the pace rider too. Release the throttle and press again to retry.</p>
+<p><b>Sprint</b> &nbsp; Carve into the bends and straighten up for the ramps. Clear 9 of 12 gates per lap, or 5 of 7 on Atari 2600. Lap two is mirrored. On NES, Genesis and SNES, beat the pace rider too. Release the throttle and press again to retry.</p>
 <section>${output}</section><a href="README.md">Controls and build notes</a></main>
 <script>document.addEventListener('play',e=>{for(const v of document.querySelectorAll('video'))if(v!==e.target)v.pause()},true)</script>
 </html>`,

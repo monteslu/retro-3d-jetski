@@ -1,9 +1,10 @@
+import { horizonView } from './bay.js';
 import { source } from './slalom.js';
 import { sea } from './sea.js';
 export function makeProject() {
   const image = Buffer.alloc(44 * 2048);
   for (let a = 0; a < 88; a++) {
-    const p = sea(40, 84, a / 88);
+    const p = horizonView(sea(40, 84, a / 88), 40, 84, a / 88);
     const tones = p.map((v, i) => {
       const y = (i / 40) | 0;
       if (y < 12) return v >= 8 ? 3 : v >= 7 ? 1 : 0;
@@ -48,7 +49,17 @@ export function makeProject() {
   for (let i = 0; i < 640; i += 16) data.push('    .byte ' + rings.subarray(i, i + 16).join(','));
   const lines = ['    processor 6502', '    org 0'];
   for (let i = 0; i < image.length; i += 32) lines.push('    .byte ' + image.subarray(i, i + 32).join(','));
-  lines.push(source('atari2600.asm').replace('RINGDATA', data.join('\n')));
+  // Seven gates on the TIA. Match the heading to the direction in
+  // which the player must carve. Ease into and out of each corner.
+  const route = [0, 0, -13, 8, 25, 9, -6, 0];
+  const turn = Array.from({ length: 77 }, (_, i) => {
+    const gate = Math.floor(i / 11),
+      t = (i % 11) / 10;
+    return (88 + Math.round(route[gate] + (route[gate + 1] - route[gate]) * t * t * (3 - 2 * t))) % 88;
+  });
+  lines.push(
+    source('atari2600.asm').replace('TURNLINE', turn.join(',')).replace('RINGDATA', data.join('\n')),
+  );
   return {
     files: {},
     asm: lines.join('\n'),

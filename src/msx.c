@@ -127,6 +127,7 @@ void main(void){
   compose();
   wait();
   port(0x3800+192*flip);stream((const u8*)0x8400+192*step,6);
+  BANK=1+azimuth;port(0x1800+1024*flip);stream((const u8*)0x8000,8);
   port(0x1900+1024*flip);stream(screen+256,16);
   wait();
   port(0x1b00);

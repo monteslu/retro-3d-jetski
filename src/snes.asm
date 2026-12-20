@@ -112,6 +112,12 @@ clearvars:
  stz $210e
  stz $210e
 home:
+ stz $50
+ stz $51
+ stz $52
+ stz $53
+ stz $54
+ stz $55
  lda #$34
  sta $47
  lda #$9e
@@ -204,6 +210,7 @@ loop:
  beq .fast
  jmp .place
 .fast:
+ jsr carve
  lda #$01
  sta $49
  inc $4a
@@ -215,7 +222,7 @@ loop:
 +
  lda $00
  sec
- sbc $08
+ sbc #$80
  clc
  adc #$22
  cmp #$45
@@ -277,16 +284,9 @@ loop:
  and #$00ff
  tax
  sep #$20
- lda $45
- cmp #$01
- bne .regular
- lda route,x
- eor #$ff
- inc
- bra .normal
-.regular:
- lda route,x
-.normal:
+ lda #$80
+ clc
+ adc $52
  sta $08
  rep #$20
  lda $06
@@ -314,6 +314,13 @@ loop:
  sta $01
  dec $43
  bne .sea
+ lda #$18
+ sta $53
+ lda $00
+ sta $54
+ lda #$95
+ sta $55
+ stz $29
  lda $02
  bne .sea
  lda $05
@@ -330,9 +337,11 @@ loop:
 .done:
  jsr wake
  jsr draw
+ jsr guides
  jsr challenger
  jsr meter
  jsr blank
+ jsr skyline
  lda $03
  lsr
  and #$3f
@@ -525,8 +534,25 @@ draw:
  sta $0205,x
 .glints:
  ldx #$0048
- rep #$20
+ lda $53
+ beq .gateSpray
+ dec $53
+ lda $54
+ sta $56
+ lda $55
+ sta $57
+ lda #$17
+ sec
+ sbc $53
+ bra .particles
+.gateSpray:
+ lda $08
+ sta $56
+ lda $0a
+ sta $57
  lda $06
+.particles:
+ rep #$20
  and #$003f
  asl
  tay
@@ -546,12 +572,12 @@ draw:
  lda glintPoints,y
  bmi .left
  clc
- adc $08
+ adc $56
  bcs .skip
  bra .show
 .left:
  clc
- adc $08
+ adc $56
  bcc .skip
 .show:
  sta $0200,x
@@ -559,7 +585,7 @@ draw:
  lda glintPoints,y
  dey
  clc
- adc $0a
+ adc $57
  cmp #$40
  bcc .skip
  cmp #$df
@@ -870,6 +896,244 @@ hudX:
 hudTile:
  db 243,240,244,240,245,245,245,245
 
+; The bend pushes the hull outward in proportion to the change in heading.
+guides:
+ lda $42
+ beq .race
+ rts
+.race:
+ ldx $50
+ lda floatshift0,x
+ sta $59
+ lda $45
+ cmp #$01
+ bne +
+ lda $59
+ eor #$ff
+ inc
+ sta $59
++
+ lda $59
+ clc
+ adc #$7c
+ sta $59
+ lda $59
+ sec
+ sbc floatspan0,x
+ sta $02b0
+ lda floatheight0,x
+ sec
+ sbc #$06
+ sta $02b1
+ lda #$f7
+ sta $02b2
+ lda #$30
+ sta $02b3
+ lda $59
+ clc
+ adc floatspan0,x
+ sta $02b4
+ lda floatheight0,x
+ sec
+ sbc #$06
+ sta $02b5
+ lda #$f7
+ sta $02b6
+ lda #$30
+ sta $02b7
+ lda floatshift1,x
+ sta $59
+ lda $45
+ cmp #$01
+ bne +
+ lda $59
+ eor #$ff
+ inc
+ sta $59
++
+ lda $59
+ clc
+ adc #$7c
+ sta $59
+ lda $59
+ sec
+ sbc floatspan1,x
+ sta $02b8
+ lda floatheight1,x
+ sec
+ sbc #$06
+ sta $02b9
+ lda #$f8
+ sta $02ba
+ lda #$30
+ sta $02bb
+ lda $59
+ clc
+ adc floatspan1,x
+ sta $02bc
+ lda floatheight1,x
+ sec
+ sbc #$06
+ sta $02bd
+ lda #$f8
+ sta $02be
+ lda #$30
+ sta $02bf
+ lda floatshift2,x
+ sta $59
+ lda $45
+ cmp #$01
+ bne +
+ lda $59
+ eor #$ff
+ inc
+ sta $59
++
+ lda $59
+ clc
+ adc #$7c
+ sta $59
+ lda $59
+ sec
+ sbc floatspan2,x
+ sta $02c0
+ lda floatheight2,x
+ sec
+ sbc #$06
+ sta $02c1
+ lda #$f9
+ sta $02c2
+ lda #$30
+ sta $02c3
+ lda $59
+ clc
+ adc floatspan2,x
+ sta $02c4
+ lda floatheight2,x
+ sec
+ sbc #$06
+ sta $02c5
+ lda #$f9
+ sta $02c6
+ lda #$30
+ sta $02c7
+ lda floatshift3,x
+ sta $59
+ lda $45
+ cmp #$01
+ bne +
+ lda $59
+ eor #$ff
+ inc
+ sta $59
++
+ lda $59
+ clc
+ adc #$7c
+ sta $59
+ lda $59
+ sec
+ sbc floatspan3,x
+ sta $02c8
+ lda floatheight3,x
+ sec
+ sbc #$06
+ sta $02c9
+ lda #$fa
+ sta $02ca
+ lda #$30
+ sta $02cb
+ lda $59
+ clc
+ adc floatspan3,x
+ sta $02cc
+ lda floatheight3,x
+ sec
+ sbc #$06
+ sta $02cd
+ lda #$fa
+ sta $02ce
+ lda #$30
+ sta $02cf
+ rts
+carve:
+ ldx $50
+ lda forces,x
+ sta $59
+ lda $45
+ cmp #$01
+ bne .noFlip
+ lda $59
+ eor #$ff
+ inc
+ sta $59
+.noFlip:
+ lda $59
+ asl
+ sta $58
+ lda $00
+ sec
+ sbc $58
+ cmp #$10
+ bcs .low
+ lda #$10
+.low:
+ cmp #$f0
+ bcc .in
+ lda #$ef
+.in:
+ sta $00
+ inx
+ cpx #$02d0
+ bcc .save
+ ldx #$0000
+.save:
+ stx $50
+ lda leads,x
+ sta $59
+ lda $45
+ cmp #$01
+ bne .dir
+ lda $59
+ eor #$ff
+ inc
+ sta $59
+.dir:
+ lda $59
+ sta $52
+ rts
+skyline:
+ ldx $50
+ lda bearings,x
+ sta $59
+ lda $45
+ cmp #$01
+ bne .forward
+ lda $59
+ eor #$ff
+ inc
+ sta $59
+.forward:
+ lda $59
+ and #$7f
+ cmp #$40
+ pha
+ lda #$10
+ adc #$00
+ sta $4304
+ pla
+ and #$3f
+ asl
+ ora #$80
+ sta $4303
+ stz $4302
+ ldx #$5000
+ stx $2116
+ ldx #$0200
+ stx $4305
+ lda #$01
+ sta $420b
+ rts
 UploadTune:
         ldy #$0000
 .ready:

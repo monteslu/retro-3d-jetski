@@ -1,3 +1,4 @@
+import { track } from './bay.js';
 import { readFileSync } from 'node:fs';
 import { riderSprite } from './slalom.js';
 import { palette, bake, tileActor, table } from './water-tiles.js';
@@ -106,6 +107,18 @@ export function makeProject(gg = false) {
         '\n' +
         table('colors', colors) +
         table('craft', actors) +
+        table(
+          'yawTable',
+          track(48).direction.map((i) => Math.floor((i * 48) / 128)),
+        ) +
+        table(
+          'drift',
+          track(48).force.map((i) => i & 255),
+        ) +
+        table(
+          'leadIn',
+          track(48).lead.map((i) => i & 255),
+        ) +
         read('sms.c').replace('/*PAD*/', read('water-pad.c')),
     },
     pack(code) {

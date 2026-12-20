@@ -18,15 +18,17 @@ volatile __at(0xc032) u8 done;
 volatile __at(0xc033) u8 progress;
 volatile __at(0xc035) u8 lap;
 volatile __at(0xc036) u8 chain;
+volatile __at(0xc039) u8 azimuth;
+volatile __at(0xc03a) u8 splash;
 volatile __at(0xc034) u8 air;
 static const u8 arc[]={0,0,0,2,7,11,15,19,22,25,28,30,31,32,32,32,31,30,28,25,22,19,15,11,7,2,0};
-static const u8 route[]={16,12,19,16,21,15,11,16,20,14,18,12};
+
 void reset(void){
- lap=chain=air=surface=gate=score=done=progress=0; x=128;y=139;tick=dive=face=flip=step=0;
+ azimuth=splash=lap=chain=air=surface=gate=score=done=progress=0; x=128;y=139;tick=dive=face=flip=step=0;
  rx=16;ry=10;age=0;
 }
 void swim(u8 pad){
- u8 gas=pad&49;
+ u8 gas=pad&49, prev=progress;
  if(done){
    if(!gas)done=2;else if(done==2)reset();
  }else{
@@ -34,22 +36,32 @@ void swim(u8 pad){
  if((pad&4)&&x>XMIN){x-=3;face=3;}
  if((pad&8)&&x<XMAX){x+=3;face=1;}
  y=138+((tick>>1)&3)-arc[air];
- if(air)air--;
+ if(splash)splash--;
+ if(air&&!--air)splash=10;
  if(gas||((progress||gate)&&!(tick&1)))progress++;
  if(gas && chain>=4 && !(tick&3))progress++;
+ while(prev<progress && prev<48){
+   u16 index=gate*48+prev++;
+   signed char sign=lap==1?-1:1;
+   int push=x-2*sign*(signed char)drift[index];
+   x=push<XMIN?XMIN:push>XMAX?XMAX:push;
+   azimuth=yawTable[index];
+   if(lap==1&&azimuth)azimuth=48-azimuth;
+   rx=16+sign*((signed char)leadIn[index]>>3);
+ }
  if(progress>=48){
-   u8 target=rx*8+4;
+   u8 target=130;
    dive=(x+22<target||x>target+22);
    if(!dive){score++;chain++;}else chain=0;
    if(gas && x+12>=target && x<=target+12)air=26;
    progress=0;gate++;
    if(gate==12 && score>=9 && lap<2){gate=score=0;lap++;}
    if(gate>=12){done=1;surface=1;age=score<9;rx=16;ry=11;}
-   else rx=lap==1?32-route[gate]:route[gate];
+   else rx=16;
  }
  if(!done){age=progress>>1;ry=9+(progress>>3)+(progress>=36)+(progress>=44);}
  }
- step=face*3+(dive?2:((tick>>2)&1));
+ step=splash?6+(10-splash)/4:face*3+(dive?2:((tick>>2)&1));
  flip^=1;
  if(++tick==48)tick=0;
 }

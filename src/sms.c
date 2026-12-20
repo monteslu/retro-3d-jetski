@@ -73,7 +73,9 @@ void main(void){
     if(chain>=4 && !(tick&3) && gap)gap--;
   }
   wait();
-  dest(flip?14848:12800);
+  page=azimuth+2;
+  dest(flip?14336:12288);
+  for(i=0;i<8;i++)block((const u8*)0x8000+i*64);
   for(i=8;i<24;i++)block(screen+i*64);
   wait();
   dest(12096);

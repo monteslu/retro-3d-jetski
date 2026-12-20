@@ -59,9 +59,12 @@ void main(void) {
         player.air >= 27)
       chime();
     const L size = MONO ? 38400UL : 76800UL;
-    const L *p = (const L *)(ROMDEV_DATA + a * size);
+    int sector = (((player.heading - 13) & 255) * N) >> 8;
+    const L *p = (const L *)(ROMDEV_DATA + sector * size);
     L *out = (L *)back;
     for (L i = 0; i < size / 32; i++) {
+      if (i == (MONO ? 350 : 700))
+        p = (const L *)(ROMDEV_DATA + a * size + i * 32);
       *out++ = *p++;
       *out++ = *p++;
       *out++ = *p++;

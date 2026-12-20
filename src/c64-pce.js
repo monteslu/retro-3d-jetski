@@ -1,4 +1,5 @@
-import { source, riderSprite, ring, table } from './slalom.js';
+import { horizonView } from './bay.js';
+import { source, surfSprite, ring, table } from './slalom.js';
 import { sea, palette } from './sea.js';
 import { quantize } from './ridge-tiles.js';
 export function bake(platform) {
@@ -8,7 +9,7 @@ export function bake(platform) {
   for (let n = 0; n < 60; n++) {
     const w = c ? 160 : 256,
       h = c ? 200 : 224,
-      buf = sea(w, h, n / 60);
+      buf = horizonView(sea(w, h, n / 60), w, h, n / 60);
     const base = n * 16384 + (c ? 16384 : 57344);
     if (c) {
       const patterns = [];
@@ -20,19 +21,21 @@ export function bake(platform) {
         }
         patterns.push(tile);
       }
-      quantize(patterns, 256).forEach((t, i) => {
+      const sky = quantize(patterns.slice(0, 280), 64);
+      const ocean = quantize(patterns.slice(280), 192);
+      ocean.forEach((t, i) => (sky[64 + i] = t));
+      sky.forEach((t, i) => {
+        if (!t) return;
         for (let k = 0; k < 32; k++) out[base + i * 8 + (k >> 2)] |= t[k] << (6 - 2 * (k & 3));
       });
-      patterns.forEach((t, i) => (out[base + 2048 + i] = t.id));
+      patterns.forEach((t, i) => (out[base + 2048 + i] = (i < 280 ? 0 : 64) + t.id));
     } else {
       for (let i = 0; i < 896; i++) {
         const tile = Uint8Array.from(
           { length: 64 },
           (_, k) => buf[(i >> 5) * 2048 + (k >> 3) * 256 + (i & 31) * 8 + (k & 7)],
         );
-        if (i < 320) {
-          if (n === 0) tiles.push(tile);
-        } else tiles.push(tile);
+        tiles.push(tile);
       }
     }
   }
@@ -42,13 +45,14 @@ export function bake(platform) {
         for (let p = 0; p < 4; p++)
           out[id * 32 + (k >> 3) * 2 + (p & 1) + (p >> 1) * 16] |= ((v >> p) & 1) << (7 - (k & 7));
     };
-    tiles.slice(0, 320).forEach(encode);
-    const seaTiles = tiles.slice(320);
+    const coastTiles = tiles.filter((_, i) => i % 896 < 320);
+    quantize(coastTiles, 320).forEach(encode);
+    const seaTiles = tiles.filter((_, i) => i % 896 >= 320);
     quantize(seaTiles, 940).forEach((t, i) => encode(t, i + 320));
     for (let n = 0; n < 60; n++) {
       for (let i = 0; i < 896; i++)
         out.writeUInt16LE(
-          512 + (i < 320 ? i : 320 + seaTiles[n * 576 + i - 320].id),
+          512 + (i < 320 ? coastTiles[n * 320 + i].id : 320 + seaTiles[n * 576 + i - 320].id),
           57344 + n * 16384 + i * 2,
         );
     }
@@ -67,7 +71,7 @@ export function bake(platform) {
   for (let n = 0; n < 32; n++) {
     const w = c ? 12 : 16,
       h = c ? 21 : 32,
-      b = riderSprite(n, w, h);
+      b = surfSprite(n, w, h);
     sprite(c ? n * 64 : 49152 + n * 256, w, h, (x, y) => b[y * w + x]);
   }
   for (let n = 0; n < 16; n++) {

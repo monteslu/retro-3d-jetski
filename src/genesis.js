@@ -1,3 +1,4 @@
+import { panorama, track, guides, floatTile } from './bay.js';
 import { source } from './common.js';
 import { meter, challenger, marker, model } from './sprint.js';
 import { colors, waves, crest, wake, stroke } from './genesis-bay.js';
@@ -5,8 +6,20 @@ const store = (buf, at, p) => {
   for (let i = 0; i < 64; i += 2) buf[at + (i >> 1)] = p[i] * 16 + p[i + 1];
 };
 export function makeProject() {
-  const world = Buffer.alloc(48 * 32768),
-    actors = Buffer.alloc(60160 + 3 * 32 * 3072 + 4096 + 992);
+  // Bake the ballistic paths. Avoid division on the 68000 during
+  // touchdown when the gate and wake are competing for VBlank time.
+  const spray = Array.from({ length: 24 * 6 }, (_, i) => {
+    const j = i % 6,
+      t = Math.min(20, Math.max(0, ((i / 6) | 0) - (j >> 1)));
+    return [(j & 1 ? 1 : -1) * (7 + ((t * (5 + j)) >> 2)), (t * (20 - t) * (4 + ((j * 3) % 5))) >> 4];
+  }).flat();
+  const { dict, map } = panorama(128, 320, 40),
+    course = track(60);
+  const world = Buffer.alloc(52 * 32768),
+    actors = Buffer.alloc(60160 + 3 * 32 * 3072 + 4096 + 992 + 128);
+  for (let k = 0; k < 4; k++) store(actors, 360160 + 32 * k, floatTile(k));
+  map.copy(world, 48 * 32768);
+  dict.forEach((p, j) => store(actors, 128 + j * 32, p));
   colors.forEach((v, i) =>
     actors.writeUInt16BE(((v >> 20) & 14) | ((v >> 8) & 224) | ((v << 4) & 3584), i * 2),
   );
@@ -15,7 +28,7 @@ export function makeProject() {
   for (let n = 0; n < 48; n++) {
     const frame = frames[n],
       b = world.subarray(n * 32768);
-    if (!n) for (let j = 0; j < 320; j++) store(actors, 128 + j * 32, frame[j]);
+
     frame.moving.forEach((p, j) => store(b, j * 32, p));
     for (let j = 0; j < 1120; j++) {
       const id = frame[j].id;
@@ -89,7 +102,23 @@ export function makeProject() {
       store(b, 84 * 32, drop);
     }
   return {
-    sources: { 'main.c': source('genesis.c'), 'assets.s': source('genesis.s') },
+    sources: {
+      'main.c':
+        'static const signed char foam[]={' +
+        spray +
+        '}, marks[]={' +
+        guides(320).flat(2) +
+        '};\n' +
+        'static const signed char bearings[]={' +
+        course.direction +
+        '}, forces[]={' +
+        course.force +
+        '},leads[]={' +
+        course.lead +
+        '};\n' +
+        source('genesis.c'),
+      'assets.s': source('genesis.s'),
+    },
     files: { 'actors.bin': actors, 'world.bin': world },
     language: 'c',
     ext: 'bin',

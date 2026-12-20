@@ -96,11 +96,19 @@ loop:
  cmp #60
  bcc :+
  stz yaw
-: lda yaw
- jsr bank
+: lda helm
+ lsr
+ cmp #60
+ bcc :+
+ sbc #60
+: jsr bank
  vdc 0,0
  st0 #2
  .repeat 28,j
+ .if j=10
+ lda yaw
+ jsr bank
+ .endif
  tia $8000+j*64,$0002,64
  vdc 0,(128*(j+1))
  st0 #2

@@ -110,6 +110,9 @@ Reset:
  ld [$c00a],a
  ld [$c00b],a
  ld [$c00c],a
+ ld [$c012],a
+ ld [$c013],a
+ ld [$c014],a
  ld [$c00d],a
  ld [$c00e],a
  ld [$c00f],a
@@ -185,6 +188,7 @@ Loop:
  ld a,[SplashSize]
  or a
  jp nz,.compose
+ call Turn
  ld hl,Age
  ld a,[$c00f]
  cp 4
@@ -193,16 +197,17 @@ Loop:
  and 3
  jr nz,.normal
  inc [hl]
+ ld a,[hl]
+ cp 24
+ jr nc,.normal
+ call Turn
+ ld hl,Age
 .normal
  inc [hl]
  ld a,[hl]
  cp 24
  jp c,.gate
- ld a,[Rx]
- add a
- add a
- add a
- ld b,a
+ ld b,80
  ld a,[Xpos]
  sub b
  add 18
@@ -266,15 +271,8 @@ Loop:
  ld a,[$c00a]
  ld e,a
  ld d,0
- ld hl,Course
- add hl,de
- ld a,[$c00e]
- cp 1
- ld a,[hl]
- jr nz,.place
- ld a,20
- sub [hl]
-.place
+ ld a,[$c013]
+ add 10
  ld [Rx],a
  ld a,[Age]
  srl a
@@ -290,6 +288,12 @@ Loop:
  jr z,.level
  dec a
  ld [$c00d],a
+ or a
+ jr nz,.arc
+ ld a,7
+ ld [$c014],a
+ xor a
+.arc
  ld e,a
  ld d,0
  ld hl,Arc
@@ -364,7 +368,48 @@ Loop:
  add a
  add $98
  ld d,a
- ld e,$c0
+ ld a,[$c012]
+ inc a
+ ld [$2000],a
+IF !DEF(DMG)
+ ld a,1
+ ldh [$ff4f],a
+ ld hl,$4240
+ ld e,0
+ call WaitVBlank
+ REPT 6
+   REPT 20
+    ld a,[hli]
+    ld [de],a
+    inc de
+   ENDR
+   ld a,e
+   add 12
+   ld e,a
+   ld a,l
+   add 12
+   ld l,a
+   jr nc,:+
+   inc h
+:
+ ENDR
+ xor a
+ ldh [$ff4f],a
+ENDC
+ ld hl,$4000
+ ld e,0
+ call WaitVBlank
+ REPT 6
+   REPT 20
+    ld a,[hli]
+    ld [de],a
+    inc de
+   ENDR
+   ld a,l
+   add 12
+   ld l,a
+   ld e,a
+ ENDR
  ld hl,$c2c0
  ; Name tables have a 32-byte stride. Transfer the 20 visible
  ; columns only, six rows per vertical blank on both handhelds.
@@ -418,7 +463,84 @@ Splash:
  xor a
  ld [Age],a
  ret
+Turn:
+ ld a,[$c00a]
+ ld e,a
+ ld d,0
+ ld h,d
+ ld l,e
+ add hl,hl
+ add hl,de
+ add hl,hl
+ add hl,hl
+ add hl,hl
+ ld a,[Age]
+ ld e,a
+ add hl,de
+ ld d,h
+ ld e,l
+ ld hl,TurnTable
+ add hl,de
+ ld a,[hl]
+ dec a
+ ld c,a
+ ld hl,PushTable
+ add hl,de
+ ld b,[hl]
+ ld hl,LookTable
+ add hl,de
+ ld a,[$c00e]
+ cp 1
+ jr nz,.normal
+ xor a
+ sub b
+ ld b,a
+ ld a,c
+ or a
+ jr z,.normal
+ ld a,48
+ sub c
+ ld c,a
+.normal
+ ld a,c
+ ld [$c012],a
+ ld a,[hl]
+ sra a
+ sra a
+ sra a
+ sra a
+ ld c,a
+ ld a,[$c00e]
+ cp 1
+ ld a,c
+ jr nz,.save
+ xor a
+ sub c
+.save
+ ld [$c013],a
+ ld a,[Xpos]
+ sub b
+ cp 12
+ jr nc,.high
+ ld a,12
+.high
+ cp 148
+ jr c,.store
+ ld a,148
+.store
+ ld [Xpos],a
+ ret
 Draw:
+ ld a,[$c014]
+ or a
+ jr z,.dry
+ dec a
+ ld [$c014],a
+ srl a
+ srl a
+ add 6
+ jr .sprite
+.dry
  ld a,[Face]
  ld b,a
  add a
@@ -436,6 +558,7 @@ Draw:
  and 1
 .pose
  add b
+.sprite
  ld b,a
  add a
  add b

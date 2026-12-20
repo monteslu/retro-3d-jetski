@@ -2,10 +2,10 @@
 
 [Open the local video gallery](index.html) after extracting the collection.
 
-Chase five rivals around Crater Atoll or line up a ramp jump between the buoys in Sprint. Both events run for three laps. Reef Rush brings together the Cartwheel Jet Ski course and the [Water](https://github.com/monteslu/retro-3d-water) ocean renderers using [romdev](https://romdev.org/). The downloads contain 20 builds for 19 systems, including two Macintosh display modes.
+Chase five rivals around Crater Atoll or carve through the S-bends of Breakwater Bay in Sprint. Both events run for three laps. Reef Rush brings together the Cartwheel Jet Ski course and the [Water](https://github.com/monteslu/retro-3d-water) ocean renderers using [romdev](https://romdev.org/). The downloads contain 20 builds for 19 systems, including two Macintosh display modes.
 
 [![Crater Atoll on Game Boy Advance](screenshots/gba/race4.png)](downloads/JetSki-gba.mp4)
-[![Slalom on NES](screenshots/nes/race1.png)](downloads/JetSki-nes.mp4)
+[![Breakwater Bay on NES](screenshots/nes/race1.png)](downloads/JetSki-nes.mp4)
 
 ## Crater Atoll
 
@@ -21,22 +21,26 @@ Chase five rivals around Crater Atoll or line up a ramp jump between the buoys i
 
 Release gas after the finish and press it again to retry. Steering assist pulls you back toward the course. On GBA tap B once the meter fills. On Mac and Amiga holding the turbo button spends a charge as soon as it becomes available.
 
-The [race engine](src/race.h) uses world coordinates, a fixed-point heading, depth-sorted projection and computer riders following the 256-point racing line. The [course](src/atoll.json) contains 29 buoy positions and 11 ramps from the Cartwheel game. Every third buoy moves onto the centerline, so you need to choose a side to keep your streak. The GBA turns a panoramic skyline with the camera and samples the same pair of swells for hull lift and water highlights. Amiga and Macintosh have a fixed skyline and a separately animated sea. Buoyancy is simplified. This version has a single course and single-player racing.
+The [race engine](src/race.h) uses world coordinates, a fixed-point heading, depth-sorted projection and computer riders following the 256-point racing line. The [course](src/atoll.json) contains 29 buoy positions and 11 ramps from the Cartwheel game. Every third buoy moves onto the centerline, so you need to choose a side to keep your streak. The GBA turns a panoramic skyline with the camera and samples the same pair of swells for hull lift and water highlights. Amiga and Macintosh select a panoramic shoreline by heading and animate the sea independently. Buoyancy is simplified. This version has a single course and single-player racing.
 
 ## Sprint
 
-**Try [NES](downloads/JetSki-nes.nes) first.** Hold Up or the primary action button and steer with Left and Right. Aim for the narrow pad between the posts to jump. A wider line can still clear the gate. Release the throttle after the result and press it again to retry.
+**Try [NES](downloads/JetSki-nes.nes) first.** Hold Up or the primary action button and steer with Left and Right. Launch off the opening ramp, bank left, then swing hard right. Start steering before the apex. If you hold the throttle straight through a bend, the ski will run wide. Release the throttle after the result and press it again to retry.
 
 Clear nine of twelve gates **on each lap**. The second lap mirrors the course. Four consecutive passes increase your speed until you miss. On Atari 2600 the target is five of seven per lap and the throttle has one speed.
 
 | Builds | Race details |
 | --- | --- |
-| NES | Beat the blue pace rider and qualify on all three laps. The left counter tracks passes toward nine. The small buoys preview the next gate. MMC5 combines 24 shoreline positions with 48 ocean phases. The hull samples the same wave function as the water art. |
-| SNES and Genesis | Finish ahead of the gold rider and qualify each lap. L shows the lap, P shows position and the four segments show power. Center the steering and hold Down with the throttle button at touchdown for a burst of speed. |
+| NES | Beat the blue pace rider and qualify on all three laps. The left counter tracks passes toward nine. Follow the arrows past the single buoys, leaving yellow on your left and red on your right. Four wide ramps per lap launch the ski. The small buoys preview the next turn. MMC5 combines 96 shoreline views with 12 ocean phases. The hull samples the same wave function as the water art. |
+| SNES and Genesis | Finish ahead of the gold rider and qualify each lap. L shows the lap, P shows position and the four segments show power. Watch the lines of orange floats for the next bend. Center the steering and hold Down with the throttle button at touchdown for a burst of speed. |
 | Game Boy, Game Boy Color, Master System and Game Gear | A pace rider pulls ahead when you miss and falls back when you build a streak. Gate counts decide the result. |
 | Other Sprint builds | Solo gate challenge with jumps and a mirrored second lap. |
 
-Sprint uses a forward view with approaching markers and a lateral riding line. Crater Atoll has a turning camera, world-space movement and a full field of riders. All versions are single player.
+## How the turns work
+
+[Breakwater Bay](src/bay.js) starts with a straight, a 45° left and an 84° right. Two longer corners take you around the headland, including a 90° turn. The second half runs on opposite headings to close the loop. Sprint ties camera direction to progress along this line. Changes in heading push the ski toward the outside of each bend, and you steer across the racing line to compensate. The Atari 2600 uses a shorter seven-gate route with its own camera sequence and lateral targets. Crater Atoll gives the rider an independent heading and position. All versions are single player.
+
+[Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/) inspired the use of precomputed views and shared graphics. Each port adapts the idea to its hardware. SNES runs in **Mode 1**. It selects one of 128 tilemaps built from a shared shoreline dictionary. Genesis also has 128 bearings. The two machines project guide floats ahead of the ski using tables baked from the course. On machines with bitmap displays, the game selects strips or banks of pixels instead of indexing a hardware tilemap. The controller, gate tests, jump timing and race results run in the game.
 
 ## Games and recordings
 
@@ -80,7 +84,7 @@ node scripts/play.js genesis --win
 npm test
 ```
 
-The build command accepts any identifier in [systems.json](systems.json). The play script sends inputs through romdev, captures screenshots or a video and shuts down its session. The test command rebuilds each target in sequence and compares every output byte to the matching download. The course data is already included. Only the optional course import script needs the sibling Cartwheel example checkout.
+The build command accepts any identifier in [systems.json](systems.json). The play script sends inputs through romdev, captures screenshots or a video and shuts down its session. The test command checks the circuit geometry, guide positions and SNES background mode, then rebuilds each target in sequence and compares every output byte to the matching download. The course data is already included. Only the optional course import script needs the sibling Cartwheel example checkout.
 
 ## Replaying the races
 

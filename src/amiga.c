@@ -87,7 +87,9 @@ int main(void) {
         down = right ^ !!(joy & 1);
     int t = frame;
     page = (B *)((frame & 1) ? 0x20000L : 0x10000L);
-    expand(maps + (L)frame * 2000, page, 0);
+    int sector = (((swimmer.heading - 13) & 255) * 24) >> 8;
+    expand(maps + (L)sector * 2000, page, 0);
+    expand(maps + (L)frame * 2000, page, 1);
     if (!(t & 3))
       REG(0xa6) = melody[(t >> 2) & 15];
     REG(0xa8) = 14 - (t & 3) * 3;

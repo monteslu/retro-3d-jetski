@@ -131,6 +131,29 @@ lo:
  beq copied
  jmp lo
 copied:
+ lda helm
+ lsr
+ cmp #60
+ bcc :+
+ sbc #60
+: jsr bank
+ lda base
+ sta $69
+ lda #0
+ sta $68
+ sta $6a
+ lda page
+ sta $6b
+ ldx #4
+ ldy #0
+: lda ($68),y
+ sta ($6a),y
+ iny
+ bne :-
+ inc $69
+ inc $6b
+ dex
+ bne :-
  jsr ripple
 : lda $d40b
  cmp #110

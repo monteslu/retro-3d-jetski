@@ -186,7 +186,14 @@ draw:
  and #4
  ora face
  tax
- lda poseslo,x
+ lda burst
+ beq :+
+ lsr
+ lsr
+ and #3
+ ora #8
+ tax
+: lda poseslo,x
  sta ptr
  lda poseshi,x
  sta ptr+1
@@ -289,13 +296,11 @@ vblank:
  pla
  rti
 .include "music.inc"
+headBanks:
+ .byte 16,16,16,21,21,21,26,26,31,31,31,36,36,36,41,41,46,46,46,51,51,51,56,56,61,61,61,66,66,66,71,71,76,76,76,81,81,81,86,86,91,91,91,96,96,96,101,101,106,106,106,111,111,111,116,116,121,121,121,126,126,126,131,131,136,136,136,141,141,141,146,146,151,151,151,156,156,156,161,161,166,166,166,171,171,171,176,176,181,181,181,186,186,186,191,191,196,196,196,201,201,201,206,206,211,211,211,216,216,216,221,221,226,226,226,231,231,231,236,236,241,241,241,246,246,246,251,251
 loadview:
- lda angle
- asl
- asl
- clc
- adc angle
- adc #16
+ ldx helm
+ lda headBanks,x
  sta block
  lda page
  ldx #90
@@ -304,6 +309,15 @@ loadview:
  dex
  .endrepeat
  bpl :-
+ jmp readblock
+waterBlock:
+ lda angle
+ asl
+ asl
+ clc
+ adc angle
+ adc #16
+ sta block
 readblock:
  ldx #$1a
  ldy #$18
@@ -348,8 +362,20 @@ stream:
  lda stream+2
  sec
  sbc page
+ cmp #8
+ bne :+
+ lda frame
+ and #31
+ sta angle
+ jsr selectWater
+: lda stream+2
+ sec
+ sbc page
  cmp #32
  bne @tail
+ lda swell
+ sta angle
+ jsr selectRing
  lda #$80
  ldx #90
 : sta stream+2,x
@@ -368,4 +394,22 @@ stream:
  jmp streamloop
 @next: jmp readblock
 : rts
+selectWater:
+ lda angle
+ asl
+ asl
+ clc
+ adc angle
+ adc #17
+ sta block
+ rts
+selectRing:
+ lda angle
+ asl
+ asl
+ clc
+ adc angle
+ adc #20
+ sta block
+ rts
 palette: .incbin "palette.bin"

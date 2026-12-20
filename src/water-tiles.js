@@ -1,6 +1,7 @@
 import { quantize } from './ridge-tiles.js';
 import { sea, palette } from './sea.js';
-import { riderSprite, ring } from './slalom.js';
+import { horizonView } from './bay.js';
+import { riderSprite, ring, landingSprite } from './slalom.js';
 export { palette };
 // Common ocean codec for the handhelds, Mode 4 and SCREEN 2.
 // Fixed sky, dictionary-coded wave sequence and a separate set of
@@ -84,15 +85,12 @@ export function bake(w, h, kind) {
     water = [[], []],
     maps = [];
   for (let f = 0; f < 48; f++) {
-    const img = sea(w, h, f / 48),
+    const img = horizonView(sea(w, h, f / 48), w, h, f / 48),
       map = [];
     for (let y = 0; y < h / 8; y++)
       for (let x = 0; x < w / 8; x++) {
         const j = y * (w / 8) + x;
-        if (y < rows && f) {
-          map.push(sky[j]);
-          continue;
-        }
+
         const t = take(img, w, x, y);
         if (y < rows) sky.push(t);
         else water[msx && y >= 16 ? 1 : 0].push(t);
@@ -130,6 +128,7 @@ export function bake(w, h, kind) {
   return { banks, maps: maps.map((m) => m.map((t) => t.id)), stamps };
 }
 export function actor(dir, pose) {
+  if (dir === 4) return landingSprite(pose, 16, 24);
   return riderSprite((dir === 6 ? 0 : dir === 2 ? 6 : 3) + 8 * pose, 16, 24);
 }
 export function tileActor(dir, pose, cb) {

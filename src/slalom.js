@@ -1,5 +1,38 @@
 import { rider } from './art.js';
-export { source } from './common.js';
+import { source as read } from './common.js';
+import { track } from './bay.js';
+export function source(name) {
+  if (name !== 'slalom.s') return read(name);
+  const { direction, lead } = track(16);
+  return (
+    read(name) +
+    table('headings', 192, (i) => direction[i]) +
+    table('bends', 192, (i) => Math.round(lead[i] * 0.51))
+  );
+}
+export function surfSprite(n, w, h) {
+  const phase = [1, 2, 4, 5].indexOf(n & 7);
+  if (phase < 0) return riderSprite(n, w, h);
+  return landingSprite(phase, w, h);
+}
+export function landingSprite(phase, w, h) {
+  const data = riderSprite(3, w, h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const u = Math.abs(x + 0.5 - w / 2) / w,
+        v = (h - y) / h;
+      const crest = [0.36, 0.64, 0.53, 0.28][phase] * (1 + Math.sin(x * 4.2 + phase) * 0.22);
+      if (
+        u > 0.09 &&
+        v < crest &&
+        v > 0.05 &&
+        u > 0.12 + v * 0.4 &&
+        ((x * 7 + y * 13 + phase) % 11 > 1 || v < 0.18)
+      )
+        data[y * w + x] = v > crest - 0.09 || u > 0.31 ? 3 : 1;
+    }
+  return data;
+}
 export const table = (name, n, f) =>
   name + ': .byte ' + Array.from({ length: n }, (_, i) => f(i) & 255).join(',') + '\n';
 export function riderSprite(n, w, h) {

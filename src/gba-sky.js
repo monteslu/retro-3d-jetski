@@ -109,9 +109,15 @@ export function horizon() {
       const ridge = 43 - m + sin(a * 23) * 2 + sin(a * 63) + 0.8 * sin(1.53 * x);
       if (y >= ridge) col = round(23 + 3 * cos(a * 3) + 2 * sin(a * 91 - y * 0.9));
       if (y >= ridge + 5) col = y < ridge + 7 ? 11 : 10;
+      // Keep both coastal silhouettes intact as the view wraps through north.
       if (x < 78 || (x >= 194 && x < 240)) {
         let c = land[y * 240 + x];
         if (c >= 0) col = c;
+      }
+      if ((x >= 240 && x < 288) || x > 990) {
+        const u = x > 990 ? 1024 - x : x - 239;
+        let shore = 32 + Math.floor(u * 0.33 + 1.2 * sin(x * 0.45) + 0.63 * sin(x * 2.1));
+        if (y >= shore) col = y === shore ? 12 : y < shore + 3 ? 11 : 10;
       }
       if (y === 44 && col >= 16) col = 6;
       pixels[y * 1280 + i] = clamp(col, 0, 47);
