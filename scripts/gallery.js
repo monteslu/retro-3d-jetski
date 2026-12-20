@@ -1,13 +1,14 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 const cards = [
   ...readFileSync('README.md', 'utf8').matchAll(
-    /^\| ([^|]+) \| (Crater Atoll|Sprint) \| \[([^\]]+)\]\(([^)]+)\) \| \[MP4\]\(([^)]+)\) \| \[PNG\]\(([^)]+)\)/gm,
+    /^\| \*\*\[([^\]]+)\].*?<br>\[\w+\]\((downloads\/[^?]+)\?raw=1\).*?\[Video\]\(([^?]+)\?raw=1\).*?src="(previews\/[^"]+)"[^>]*alt="(Crater Atoll|Sprint) on [^"]+".*?src="(screenshots\/[^"]+)"/gm,
   ),
 ];
 if (cards.length !== 20) throw Error('Incomplete games table');
 let output = '';
-for (const [, name, mode, ext, game, video, poster] of cards) {
-  if (![game, video, poster].every(existsSync)) throw Error('Missing media for ' + name);
+for (const [, name, game, video, gif, mode, poster] of cards) {
+  const ext = game.split('.').pop();
+  if (![game, video, gif, poster].every(existsSync)) throw Error('Missing media for ' + name);
   output +=
     '<article><video controls playsinline preload="none" poster="' +
     poster +

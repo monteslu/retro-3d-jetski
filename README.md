@@ -1,13 +1,45 @@
 # Reef Rush
 
-[Open the local video gallery](index.html) after extracting the collection.
+**Three laps, two courses, nineteen systems.** Bank through the S-bends of Breakwater Bay or race five rivals around Crater Atoll. Hit a ramp, straighten out in the air and catch the wake of the rider ahead.
 
-Chase five rivals around Crater Atoll or carve through the S-bends of Breakwater Bay in Sprint. Both events run for three laps. Reef Rush brings together the Cartwheel Jet Ski course and the [Water](https://github.com/monteslu/retro-3d-water) ocean renderers using [romdev](https://romdev.org/). The downloads contain 20 builds for 19 systems, including two Macintosh display modes.
+**Built with [romdev](https://romdev.org/)** · [GitHub](https://github.com/monteslu/romdev) · [Discord](https://discord.gg/y7fBeNWBrX)
 
-[![Crater Atoll on Game Boy Advance](screenshots/gba/race4.png)](downloads/JetSki-gba.mp4)
-[![Breakwater Bay on NES](screenshots/nes/race1.png)](downloads/JetSki-nes.mp4)
+We used romdev to build the games, drive the courses and capture the screenshots and videos. Reef Rush brings the [Ridge](https://github.com/monteslu/retro-3d-ridge) camera experiments and [Water](https://github.com/monteslu/retro-3d-water) wave effects to a racing game inspired by [Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/).
 
-## Crater Atoll
+[Games and screenshots](#nineteen-systems) · [Controls](#controls) · [How the turns work](#how-the-turns-work) · [Code by system](#code-by-system) · [Build with romdev](#build-with-romdev)
+
+## Nineteen systems
+
+Follow the race from Atari 2600 to Game Boy Advance. The two Macintosh II display modes bring the total to 20 builds. Select a system for its code and controls, an animation for more screenshots, or a still for the full-size image. The videos include game audio.
+
+| System | On the water | In the race |
+|:---|:---:|:---:|
+| **[Atari 2600](#atari-2600)**<br>[ROM](downloads/JetSki-atari2600.bin?raw=1) · [Video](downloads/JetSki-atari2600.mp4?raw=1) | [<img src="previews/atari2600.gif" width="320" alt="Sprint on Atari 2600">](screenshots/atari2600/) | [<img src="screenshots/atari2600/race2.png" width="320" alt="Atari 2600 gameplay">](screenshots/atari2600/race2.png) |
+| **[MSX1](#msx1)**<br>[ROM](downloads/JetSki-msx.rom?raw=1) · [Video](downloads/JetSki-msx.mp4?raw=1) | [<img src="previews/msx.gif" width="320" alt="Sprint on MSX1">](screenshots/msx/) | [<img src="screenshots/msx/race4.png" width="320" alt="MSX1 gameplay">](screenshots/msx/race4.png) |
+| **[Atari 5200](#atari-5200)**<br>[ROM](downloads/JetSki-atari5200.a52?raw=1) · [Video](downloads/JetSki-atari5200.mp4?raw=1) | [<img src="previews/atari5200.gif" width="320" alt="Sprint on Atari 5200">](screenshots/atari5200/) | [<img src="screenshots/atari5200/race3.png" width="320" alt="Atari 5200 gameplay">](screenshots/atari5200/race3.png) |
+| **[Commodore 64](#commodore-64)**<br>[ROM](downloads/JetSki-c64.crt?raw=1) · [Video](downloads/JetSki-c64.mp4?raw=1) | [<img src="previews/c64.gif" width="320" alt="Sprint on Commodore 64">](screenshots/c64/) | [<img src="screenshots/c64/race2.png" width="320" alt="Commodore 64 gameplay">](screenshots/c64/race2.png) |
+| **[Game Boy](#game-boy)**<br>[ROM](downloads/JetSki-gb.gb?raw=1) · [Video](downloads/JetSki-gb.mp4?raw=1) | [<img src="previews/gb.gif" width="320" alt="Sprint on Game Boy">](screenshots/gb/) | [<img src="screenshots/gb/race4.png" width="320" alt="Game Boy gameplay">](screenshots/gb/race4.png) |
+| **[NES](#nes)**<br>[ROM](downloads/JetSki-nes.nes?raw=1) · [Video](downloads/JetSki-nes.mp4?raw=1) | [<img src="previews/nes.gif" width="320" alt="Sprint on NES">](screenshots/nes/) | [<img src="screenshots/nes/race1.png" width="320" alt="NES gameplay">](screenshots/nes/race1.png) |
+| **[Atari 7800](#atari-7800)**<br>[ROM](downloads/JetSki-atari7800.a78?raw=1) · [Video](downloads/JetSki-atari7800.mp4?raw=1) | [<img src="previews/atari7800.gif" width="320" alt="Sprint on Atari 7800">](screenshots/atari7800/) | [<img src="screenshots/atari7800/race3.png" width="320" alt="Atari 7800 gameplay">](screenshots/atari7800/race3.png) |
+| **[Sega Master System](#sega-master-system)**<br>[ROM](downloads/JetSki-sms.sms?raw=1) · [Video](downloads/JetSki-sms.mp4?raw=1) | [<img src="previews/sms.gif" width="320" alt="Sprint on Sega Master System">](screenshots/sms/) | [<img src="screenshots/sms/race4.png" width="320" alt="Sega Master System gameplay">](screenshots/sms/race4.png) |
+| **[Game Gear](#game-gear)**<br>[ROM](downloads/JetSki-gg.gg?raw=1) · [Video](downloads/JetSki-gg.mp4?raw=1) | [<img src="previews/gg.gif" width="320" alt="Sprint on Game Gear">](screenshots/gg/) | [<img src="screenshots/gg/race4.png" width="320" alt="Game Gear gameplay">](screenshots/gg/race4.png) |
+| **[Game Boy Color](#game-boy-color)**<br>[ROM](downloads/JetSki-gbc.gbc?raw=1) · [Video](downloads/JetSki-gbc.mp4?raw=1) | [<img src="previews/gbc.gif" width="320" alt="Sprint on Game Boy Color">](screenshots/gbc/) | [<img src="screenshots/gbc/race4.png" width="320" alt="Game Boy Color gameplay">](screenshots/gbc/race4.png) |
+| **[MSX2](#msx2)**<br>[ROM](downloads/JetSki-msx2.rom?raw=1) · [Video](downloads/JetSki-msx2.mp4?raw=1) | [<img src="previews/msx2.gif" width="320" alt="Sprint on MSX2">](screenshots/msx2/) | [<img src="screenshots/msx2/race4.png" width="320" alt="MSX2 gameplay">](screenshots/msx2/race4.png) |
+| **[Atari Lynx](#atari-lynx)**<br>[ROM](downloads/JetSki-lynx.lnx?raw=1) · [Video](downloads/JetSki-lynx.mp4?raw=1) | [<img src="previews/lynx.gif" width="320" alt="Sprint on Atari Lynx">](screenshots/lynx/) | [<img src="screenshots/lynx/race3.png" width="320" alt="Atari Lynx gameplay">](screenshots/lynx/race3.png) |
+| **[PC Engine](#pc-engine)**<br>[ROM](downloads/JetSki-pce.pce?raw=1) · [Video](downloads/JetSki-pce.mp4?raw=1) | [<img src="previews/pce.gif" width="320" alt="Sprint on PC Engine">](screenshots/pce/) | [<img src="screenshots/pce/race4.png" width="320" alt="PC Engine gameplay">](screenshots/pce/race4.png) |
+| **[Amiga 500](#amiga-500)**<br>[Disk](downloads/JetSki-amiga.adf?raw=1) · [Video](downloads/JetSki-amiga.mp4?raw=1) | [<img src="previews/amiga.gif" width="320" alt="Crater Atoll on Amiga 500">](screenshots/amiga/) | [<img src="screenshots/amiga/race4.png" width="320" alt="Amiga 500 gameplay">](screenshots/amiga/race4.png) |
+| **[Genesis](#genesis)**<br>[ROM](downloads/JetSki-genesis.bin?raw=1) · [Video](downloads/JetSki-genesis.mp4?raw=1) | [<img src="previews/genesis.gif" width="320" alt="Sprint on Genesis">](screenshots/genesis/) | [<img src="screenshots/genesis/race3.png" width="320" alt="Genesis gameplay">](screenshots/genesis/race3.png) |
+| **[Super NES](#super-nes)**<br>[ROM](downloads/JetSki-snes.sfc?raw=1) · [Video](downloads/JetSki-snes.mp4?raw=1) | [<img src="previews/snes.gif" width="320" alt="Sprint on Super NES">](screenshots/snes/) | [<img src="screenshots/snes/race3.png" width="320" alt="Super NES gameplay">](screenshots/snes/race3.png) |
+| **[Macintosh II Mono](#macintosh-ii-mono)**<br>[App](downloads/JetSki-mac.bin?raw=1) · [Video](downloads/JetSki-mac.mp4?raw=1) | [<img src="previews/mac.gif" width="320" alt="Crater Atoll on Macintosh II Mono">](screenshots/mac/) | [<img src="screenshots/mac/race4.png" width="320" alt="Macintosh II Mono gameplay">](screenshots/mac/race4.png) |
+| **[Macintosh II Color](#macintosh-ii-color)**<br>[App](downloads/JetSki-maccolor.bin?raw=1) · [Video](downloads/JetSki-maccolor.mp4?raw=1) | [<img src="previews/maccolor.gif" width="320" alt="Crater Atoll on Macintosh II Color">](screenshots/maccolor/) | [<img src="screenshots/maccolor/race4.png" width="320" alt="Macintosh II Color gameplay">](screenshots/maccolor/race4.png) |
+| **[GameTank](#gametank)**<br>[ROM](downloads/JetSki-gametank.gtr?raw=1) · [Video](downloads/JetSki-gametank.mp4?raw=1) | [<img src="previews/gametank.gif" width="320" alt="Sprint on GameTank">](screenshots/gametank/) | [<img src="screenshots/gametank/race4.png" width="320" alt="GameTank gameplay">](screenshots/gametank/race4.png) |
+| **[Game Boy Advance](#game-boy-advance)**<br>[ROM](downloads/JetSki-gba.gba?raw=1) · [Video](downloads/JetSki-gba.mp4?raw=1) | [<img src="previews/gba.gif" width="320" alt="Crater Atoll on Game Boy Advance">](screenshots/gba/) | [<img src="screenshots/gba/race4.png" width="320" alt="Game Boy Advance gameplay">](screenshots/gba/race4.png) |
+
+All footage comes from romdev emulators. The Macintosh builds use the romdev preview loader. Physical hardware compatibility varies. After downloading the collection, open [index.html](index.html) locally to watch the videos.
+
+## Controls
+
+### Crater Atoll
 
 **Start with [Game Boy Advance](downloads/JetSki-gba.gba).** Race five rivals for three laps. Follow the indicator above the horizon and pass each buoy on the side shown by its arrow. Keep red buoys on your right and yellow on your left. Five clean passes charge the turbo. Miss a buoy and you lose the chain. Hit the striped ramps at speed for big air.
 
@@ -23,7 +55,7 @@ Release gas after the finish and press it again to retry. Steering assist pulls 
 
 The [race engine](src/race.h) uses world coordinates, a fixed-point heading, depth-sorted projection and computer riders following the 256-point racing line. The [course](src/atoll.json) contains 29 buoy positions and 11 ramps from the Cartwheel game. Every third buoy moves onto the centerline, so you need to choose a side to keep your streak. The GBA turns a panoramic skyline with the camera and samples the same pair of swells for hull lift and water highlights. Amiga and Macintosh select a panoramic shoreline by heading and animate the sea independently. Buoyancy is simplified. This version has a single course and single-player racing.
 
-## Sprint
+### Sprint
 
 **Try [NES](downloads/JetSki-nes.nes) first.** Hold Up or the primary action button and steer with Left and Right. Launch off the opening ramp, bank left, then swing hard right. Start steering before the apex. If you hold the throttle straight through a bend, the ski will run wide. Release the throttle after the result and press it again to retry.
 
@@ -42,34 +74,129 @@ Clear nine of twelve gates **on each lap**. The second lap mirrors the course. F
 
 [Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/) inspired the use of precomputed views and shared graphics. Each port adapts the idea to its hardware. SNES runs in **Mode 1**. It selects one of 128 tilemaps built from a shared shoreline dictionary. Genesis also has 128 bearings. The two machines project guide floats ahead of the ski using tables baked from the course. On machines with bitmap displays, the game selects strips or banks of pixels instead of indexing a hardware tilemap. The controller, gate tests, jump timing and race results run in the game.
 
-## Games and recordings
+## Code by system
 
-All videos are emulator captures with game audio. The Mac files use the romdev Macintosh preview loader. Amiga uses a bootable disk image. Hardware compatibility remains untested.
+### Atari 2600
 
-| Platform | Game | Build | Recording | Screenshot |
-| --- | --- | --- | --- | --- |
-| Game Boy Advance | Crater Atoll | [gba](downloads/JetSki-gba.gba) | [MP4](downloads/JetSki-gba.mp4) | [PNG](screenshots/gba/race4.png) |
-| Amiga | Crater Atoll | [adf](downloads/JetSki-amiga.adf) | [MP4](downloads/JetSki-amiga.mp4) | [PNG](screenshots/amiga/race4.png) |
-| Macintosh II mono | Crater Atoll | [bin](downloads/JetSki-mac.bin) | [MP4](downloads/JetSki-mac.mp4) | [PNG](screenshots/mac/race4.png) |
-| Macintosh II color | Crater Atoll | [bin](downloads/JetSki-maccolor.bin) | [MP4](downloads/JetSki-maccolor.mp4) | [PNG](screenshots/maccolor/race4.png) |
-| NES | Sprint | [nes](downloads/JetSki-nes.nes) | [MP4](downloads/JetSki-nes.mp4) | [PNG](screenshots/nes/race1.png) |
-| SNES | Sprint | [sfc](downloads/JetSki-snes.sfc) | [MP4](downloads/JetSki-snes.mp4) | [PNG](screenshots/snes/race4.png) |
-| Genesis | Sprint | [bin](downloads/JetSki-genesis.bin) | [MP4](downloads/JetSki-genesis.mp4) | [PNG](screenshots/genesis/race4.png) |
-| Master System | Sprint | [sms](downloads/JetSki-sms.sms) | [MP4](downloads/JetSki-sms.mp4) | [PNG](screenshots/sms/race4.png) |
-| Game Boy | Sprint | [gb](downloads/JetSki-gb.gb) | [MP4](downloads/JetSki-gb.mp4) | [PNG](screenshots/gb/race4.png) |
-| Game Boy Color | Sprint | [gbc](downloads/JetSki-gbc.gbc) | [MP4](downloads/JetSki-gbc.mp4) | [PNG](screenshots/gbc/race4.png) |
-| Game Gear | Sprint | [gg](downloads/JetSki-gg.gg) | [MP4](downloads/JetSki-gg.mp4) | [PNG](screenshots/gg/race4.png) |
-| Commodore 64 | Sprint | [crt](downloads/JetSki-c64.crt) | [MP4](downloads/JetSki-c64.mp4) | [PNG](screenshots/c64/race4.png) |
-| PC Engine | Sprint | [pce](downloads/JetSki-pce.pce) | [MP4](downloads/JetSki-pce.mp4) | [PNG](screenshots/pce/race4.png) |
-| Atari Lynx | Sprint | [lnx](downloads/JetSki-lynx.lnx) | [MP4](downloads/JetSki-lynx.mp4) | [PNG](screenshots/lynx/race4.png) |
-| Atari 2600 | Sprint | [bin](downloads/JetSki-atari2600.bin) | [MP4](downloads/JetSki-atari2600.mp4) | [PNG](screenshots/atari2600/race4.png) |
-| Atari 5200 | Sprint | [a52](downloads/JetSki-atari5200.a52) | [MP4](downloads/JetSki-atari5200.mp4) | [PNG](screenshots/atari5200/race4.png) |
-| Atari 7800 | Sprint | [a78](downloads/JetSki-atari7800.a78) | [MP4](downloads/JetSki-atari7800.mp4) | [PNG](screenshots/atari7800/race4.png) |
-| GameTank | Sprint | [gtr](downloads/JetSki-gametank.gtr) | [MP4](downloads/JetSki-gametank.mp4) | [PNG](screenshots/gametank/race4.png) |
-| MSX | Sprint | [rom](downloads/JetSki-msx.rom) | [MP4](downloads/JetSki-msx.mp4) | [PNG](screenshots/msx/race4.png) |
-| MSX2 | Sprint | [rom](downloads/JetSki-msx2.rom) | [MP4](downloads/JetSki-msx2.mp4) | [PNG](screenshots/msx2/race4.png) |
+[Sprint controls](#sprint) · [Source](src/atari2600.asm)
 
-## Build and play
+Clear five of seven gates. The TIA draws each view from banked playfield data.
+
+### MSX1
+
+[Sprint controls](#sprint) · [Source](src/msx.c)
+
+The TMS9918 version uses separate pattern banks for the sky and water.
+
+### Atari 5200
+
+[Sprint controls](#sprint) · [Source](src/atari5200.s)
+
+The game combines a banked shoreline with a four-color water surface.
+
+### Commodore 64
+
+[Sprint controls](#sprint) · [Source](src/c64.s)
+
+EasyFlash banks supply separate character sets for the coast and the sea.
+
+### Game Boy
+
+[Sprint controls](#sprint) · [Source](src/gbc.asm)
+
+The four-shade version uses tile patterns to separate the rider from the whitecaps.
+
+### NES
+
+[Sprint controls](#sprint) · [Source](src/nes-race.s)
+
+Steer early to lean into each turn. The MMC5 renderer selects the shoreline separately from the swell under your hull.
+
+### Atari 7800
+
+[Sprint controls](#sprint) · [Source](src/atari7800.s)
+
+A display list interrupt changes banks between the skyline and the water.
+
+### Sega Master System
+
+[Sprint controls](#sprint) · [Source](src/sms.c)
+
+The 1 MiB cartridge draws the next view into a hidden Mode 4 tilemap. Aim between the striped pylons to launch.
+
+### Game Gear
+
+[Sprint controls](#sprint) · [Source](src/gg.js)
+
+The handheld version frames the action in a 160 × 144 window and uses its own color palette.
+
+### Game Boy Color
+
+[Sprint controls](#sprint) · [Source](src/gbc.js)
+
+Color attributes distinguish the shoreline, water and approaching gates.
+
+### MSX2
+
+[Sprint controls](#sprint) · [Source](src/msx2.js)
+
+Compare the deeper blues of the MSX2 palette with the MSX1 version.
+
+### Atari Lynx
+
+[Sprint controls](#sprint) · [Source](src/lynx.s)
+
+The cartridge streams the horizon and waves in separate blocks. Suzy draws the rider and gate.
+
+### PC Engine
+
+[Sprint controls](#sprint) · [Source](src/pce.s)
+
+The HuCard supplies the horizon and water from different banks. Look for the pink ramp between the posts.
+
+### Amiga 500
+
+[Crater Atoll controls](#crater-atoll) · [Source](src/amiga.c)
+
+Boot the ADF and use a joystick. The renderer selects one of 24 shoreline views.
+
+### Genesis
+
+[Sprint controls](#sprint) · [Source](src/genesis.c)
+
+Follow the orange floats into the apex. The game uses precomputed spray paths to keep the landing animation on time.
+
+### Super NES
+
+[Sprint controls](#sprint) · [Source](src/snes.asm)
+
+Mode 1 combines shared tiles and 128 shoreline maps. The floats mark the racing line around the next bend.
+
+### Macintosh II Mono
+
+[Crater Atoll controls](#crater-atoll) · [Source](src/mac.c)
+
+The monochrome preview uses a dithered sea. Use the arrow keys to steer.
+
+### Macintosh II Color
+
+[Crater Atoll controls](#crater-atoll) · [Source](src/maccolor.js)
+
+The color preview runs the same circuit and race logic with a full-color shoreline.
+
+### GameTank
+
+[Sprint controls](#sprint) · [Source](src/gametank.s)
+
+The blitter assembles the ocean and shoreline on the hidden page before flipping the display.
+
+### Game Boy Advance
+
+[Crater Atoll controls](#crater-atoll) · [Source](src/gba.c)
+
+Tap B after five clean passes. Watch the minimap for the next turn as you come down from a ramp.
+
+## Build with romdev
 
 Use Node 24 or later and a running romdev server. The scripts default to http://127.0.0.1:7331 and accept ROMDEV_URL for an existing server. On a fresh machine start the server once with `npx romdevtools@0.174.0`. Run these commands from this folder.
 
@@ -81,10 +208,13 @@ node scripts/play.js nes --win
 node scripts/play.js nes --finish
 node scripts/play.js snes --win
 node scripts/play.js genesis --win
+node scripts/gallery.js
 npm test
 ```
 
 The build command accepts any identifier in [systems.json](systems.json). The play script sends inputs through romdev, captures screenshots or a video and shuts down its session. The test command checks the circuit geometry, guide positions and SNES background mode, then rebuilds each target in sequence and compares every output byte to the matching download. The course data is already included. Only the optional course import script needs the sibling Cartwheel example checkout.
+
+Run `node scripts/previews.js` with FFmpeg installed to regenerate the GIFs from the romdev recordings.
 
 ## Replaying the races
 
