@@ -1,6 +1,6 @@
 import { foreground } from './sea.js';
-// Keep water indices 48..255 for the lens. Reserve 32 shades for the sky.
-import { color, light } from './gba-light.js';
+// Keep water indices 48..255 for the ocean. Reserve 32 shades for the sky.
+import { color } from './gba-light.js';
 const { sin, cos, round, hypot, min, max, exp, abs } = Math;
 function gradient(stops, count) {
   return Array.from({ length: count }, (_, i) => {
@@ -16,56 +16,6 @@ function gradient(stops, count) {
 export const inks = [...color];
 inks.splice(16, 32, ...gradient([0x12449d, 0x218cda, 0x50c9f2, 0xa0ecf7, 0xffdf9c, 0xfffcec], 32));
 const clamp = (x, a, b) => min(b, max(a, x));
-export function bay(frame) {
-  const phase = frame / 80,
-    t = phase * 2 * Math.PI;
-  const image = light(240, 160, phase);
-  for (let y = 0; y < 160; y++)
-    for (let x = 0; x < 240; x++) {
-      const pos = y * 240 + x,
-        c = image[pos];
-      if (y >= 45) {
-        if (c < 16) continue;
-        const z = (y - 45) / 115;
-        const m = x + 5 * sin(y * 1.47 + t * 3) + z * 11 * sin(x * 0.12 + y * 0.74 + t);
-        const island = max(0, 1 - (y - 45) / 34) * max(0, 1 - min(abs(m - 25), abs(m - 222)) / 48);
-        const sliver = 18 * max(0, 1 - abs(m - 41) / 5) * max(0, 1 - (y - 45) / 24);
-        image[pos] = clamp(round(c - 25 * island + sliver), 48, 255);
-        continue;
-      }
-      if (land[pos] >= 0) {
-        image[pos] = land[pos];
-        continue;
-      }
-      if (c === 1 && x > 78 && x < 112) continue;
-      const d = hypot(x - 160, y - 22);
-      const ray = exp((-d * d) / 630);
-      let shade = 18 + 0.32 * y + ray * 11 + exp(-((x - 160) ** 2) / 3200) * 4;
-      if (d < 9.2) shade = 47;
-      const cloudX = x + sin(t) * 1.5;
-      for (const [a, b, w, h] of clouds) {
-        const u = (cloudX - a) / w;
-        if (abs(u) > 1) continue;
-        const line =
-          b - h * (1 - u * u) * (0.72 + 0.16 * cos(u * 8) + 0.09 * sin(17 * u) + 0.06 * sin(u * 37));
-        if (y < line || y > b) continue;
-        const edge = y - line;
-        shade = clamp(32 + 4 * ray + 5 * u + 9 * exp(-edge * 0.6) + 1.8 * sin(0.28 * x + y * 0.57), 29, 47);
-      }
-      if (
-        y >=
-        42 -
-          6 * exp(-(((x - 124) / 20) ** 2)) -
-          3 * exp(-(((x - 90) / 12) ** 2)) +
-          sin(0.27 * x) +
-          0.5 * cos(x * 0.56)
-      )
-        shade = 23 + 5 * ray;
-      if (y >= 44 - 3 * exp(-(((x - 96) / 23) ** 2)) + sin(0.19 * x)) shade = 20 + 5 * ray;
-      image[pos] = clamp(round(shade), 16, 47);
-    }
-  return image;
-}
 const clouds = [
   [18, 14, 26, 6],
   [55, 22, 29, 14],
@@ -125,20 +75,53 @@ export function horizon() {
   return pixels;
 }
 
-// Project distance to the same pair of swells used for hull lift.
-// Negative slopes deepen the trough and the sun catches the forward face.
+// Bake from the horizon towards the camera. Project the actual height
+// of each point so the near face can hide water beyond the peak.
 export function surface(f) {
-  const pic = bay((f * 80) / 256);
-  const height = (a) => Math.sin((a * Math.PI) / 64) + 0.5 * Math.sin(((a * 3 + 45) * Math.PI) / 128);
-  for (let y = 49; y < 160; y++) {
-    const a = f + 7300 / (y - 45) - 99;
-    for (let x = 0; x < 240; x++) {
-      const p = y * 240 + x;
-      if (pic[p] < 48) continue;
-      let q = a + Math.sin((x - 120) * 0.046) * 6 + (x - 120) * 0.11;
-      let crest = height(q);
-      let slope = height(q + 6) - height(q - 6);
-      pic[p] = clamp(round(pic[p] + slope * 26 + max(0, crest - 1) * 64), 48, 255);
+  const pic = Buffer.alloc(240 * 160);
+  const t = (f * Math.PI) / 128;
+  for (let x = 0; x < 240; x++) {
+    let prev = 44,
+      ink = 91;
+    for (let r = 1; r <= 138; r += 0.5) {
+      const d = 7300 / r,
+        u = ((x - 120) * d) / 120,
+        v = d - 99;
+      const z = Math.min(1, r / 100),
+        fade = min(1, (r * r) / 1200);
+      // At u=0 the long swells match swellHeight() under the ski.
+      const a = (v * Math.PI) / 128 + t;
+      const big = 2 * a + 0.013 * u + 0.44 * sin(0.037 * u);
+      const small = 3 * a + (45 * Math.PI) / 128 - 0.025 * u;
+      const wind = 0.07 * u + 0.096 * v + 2 * t + 0.9 * sin(0.054 * u - 0.03 * v + t);
+      const chop = 0.18 * v - 0.044 * u + 3 * t + sin(0.092 * u + v * 0.028 - t);
+      const scatter = sin(0.151 * u + 0.09 * v + t) + 0.6 * cos(0.314 * u - 0.23 * v + t * 2);
+      const cross = 0.5 * v + 0.079 * u + 4 * t + 1.42 * sin(0.072 * u - 0.14 * v - t) + 0.55 * scatter;
+      const riffle = 0.84 * v - 0.134 * u + 3 * t + 1.57 * sin(wind) + 0.58 * sin(cross);
+      const ripple = sin(cross) + 0.58 * cos(riffle) + 0.23 * sin(1.53 * v + 0.18 * u - 2 * t);
+      const h = sin(big) + 0.5 * sin(small),
+        curl = sin(wind) + 0.52 * sin(chop);
+      const elev = 4 * h + (curl + 0.3 * ripple) * min(1, abs(u) / 25) * fade;
+      const y = round(45 + r - (elev * r) / 74);
+      const slope = cos(big) + 0.75 * cos(small) + fade * (0.36 * cos(wind) + 0.32 * cos(chop));
+      const cap = h + 0.28 * curl + 0.1 * scatter;
+      // Split sun glints across steep facets. Only breaking tips reach white.
+      const facet = abs(slope + 0.45 + 0.25 * scatter + 0.48 * ripple);
+      const glint = max(0, 1 - facet * 3.5) * max(0, 1 - abs(x - 162) / 120);
+      const crest = max(0, cap - 0.65);
+      const shade =
+        91 +
+        z * 45 +
+        fade * (21 * h + 23 * slope + 9 * curl + 4 * scatter + glint * 54 + crest * 24) +
+        z * (14 * ripple + 6 * sin(riffle + scatter));
+      const color = clamp(round(shade), 48, 218);
+      const edge = abs(slope + 0.35 * ripple - 0.22);
+      const froth = cap + 0.15 * ripple + 0.14 * sin(0.53 * u - 0.66 * v + t * 3 + 0.81 * scatter);
+      const c = froth > 1.19 && edge < 0.34 && fade > 0.36 ? round(237 + 10 * scatter) : color;
+      for (let row = max(45, prev + 1); row <= min(159, y); row++)
+        pic[row * 240 + x] = round(ink + ((c - ink) * (row - prev)) / (y - prev));
+      prev = y;
+      ink = c;
     }
   }
   return pic;

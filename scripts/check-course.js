@@ -80,3 +80,15 @@ for (const [w, h, rows, views] of [
   }
 }
 console.log('Sprint shorelines, palette indices and water split boundaries passed.');
+
+// Each scene needs a completely filled water plane, including the lower
+// edge at peak swell. Frames wrap as the boat advances past phase 255.
+import { surface } from '../src/gba-sky.js';
+const water = (phase) => surface(phase).subarray(45 * 240);
+assert.deepEqual(water(256), water(0));
+for (const phase of [0, 19, 56, 100, 135, 196, 230, 255]) {
+  const frame = water(phase);
+  assert.ok(frame.every((index) => index >= 48));
+  assert.ok(frame.filter((index) => index >= 225).length < frame.length / 20);
+}
+console.log('GBA wave coverage, highlight bounds and phase wrap passed.');
