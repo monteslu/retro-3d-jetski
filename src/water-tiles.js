@@ -1,6 +1,6 @@
 import { quantize } from './ridge-tiles.js';
 import { sea, palette } from './sea.js';
-import { horizonView } from './bay.js';
+import { channel } from './channel.js';
 import { riderSprite, ring, landingSprite } from './slalom.js';
 export { palette };
 // Common ocean codec for the handhelds, Mode 4 and SCREEN 2.
@@ -85,37 +85,22 @@ export function bake(w, h, kind) {
     water = [[], []],
     maps = [];
   for (let f = 0; f < 48; f++) {
-    const img = horizonView(sea(w, h, f / 48), w, h, f / 48),
+    const img = channel(sea(w, h, f / 48), w, h, f / 48, gb ? 48 : small ? 72 : 96),
       map = [];
     for (let y = 0; y < h / 8; y++)
       for (let x = 0; x < w / 8; x++) {
         const j = y * (w / 8) + x;
 
         const t = take(img, w, x, y);
-        if (y < rows) sky.push(t);
+        if (y < (msx || gb ? rows : small ? 9 : 12)) sky.push(t);
         else water[msx && y >= 16 ? 1 : 0].push(t);
         map.push(t);
       }
     maps.push(map);
   }
-  const code = [];
-  // Preserve every sky tile for MSX. Else discard duplicates before
-  // quantizing so the tower, trees and sun keep their silhouettes.
-  const ids = new Map();
-  for (const t of sky) {
-    const key = t.join(',');
-    if (!ids.has(key)) {
-      ids.set(key, code.length);
-      code.push(t);
-    }
-    t.id = ids.get(key);
-  }
-  const skyCap = msx ? 256 : gb ? 72 : 176;
-  if (code.length > skyCap) {
-    const compressed = quantize(code, skyCap);
-    for (const t of sky) t.id = code[ids.get(t.join(','))].id;
-    code.splice(0, code.length, ...compressed);
-  }
+  // Keep repeated cells in the training distribution. Flat sky and
+  // water need exact solid representatives or a single cloud repeats.
+  const code = quantize(sky, msx ? 256 : gb ? 72 : 176);
   const start = msx ? 0 : code.length;
   const a = train(water[0], (msx ? n : limit - waves.length) - start);
   for (const t of water[0]) t.id += start;

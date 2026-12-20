@@ -1,4 +1,4 @@
-import { horizonView } from './bay.js';
+import { channel } from './channel.js';
 import { source, surfSprite, ring, table } from './slalom.js';
 import { sea, palette } from './sea.js';
 import { quantize } from './ridge-tiles.js';
@@ -9,7 +9,7 @@ export function bake(platform) {
   for (let n = 0; n < 60; n++) {
     const w = c ? 160 : 256,
       h = c ? 200 : 224,
-      buf = horizonView(sea(w, h, n / 60), w, h, n / 60);
+      buf = channel(sea(w, h, n / 60), w, h, n / 60, c ? 72 : 112);
     const base = n * 16384 + (c ? 16384 : 57344);
     if (c) {
       const patterns = [];
@@ -21,14 +21,14 @@ export function bake(platform) {
         }
         patterns.push(tile);
       }
-      const sky = quantize(patterns.slice(0, 280), 64);
-      const ocean = quantize(patterns.slice(280), 192);
+      const sky = quantize(patterns.slice(0, 360), 64);
+      const ocean = quantize(patterns.slice(360), 192);
       ocean.forEach((t, i) => (sky[64 + i] = t));
       sky.forEach((t, i) => {
         if (!t) return;
         for (let k = 0; k < 32; k++) out[base + i * 8 + (k >> 2)] |= t[k] << (6 - 2 * (k & 3));
       });
-      patterns.forEach((t, i) => (out[base + 2048 + i] = (i < 280 ? 0 : 64) + t.id));
+      patterns.forEach((t, i) => (out[base + 2048 + i] = (i < 360 ? 0 : 64) + t.id));
     } else {
       for (let i = 0; i < 896; i++) {
         const tile = Uint8Array.from(
@@ -45,14 +45,14 @@ export function bake(platform) {
         for (let p = 0; p < 4; p++)
           out[id * 32 + (k >> 3) * 2 + (p & 1) + (p >> 1) * 16] |= ((v >> p) & 1) << (7 - (k & 7));
     };
-    const coastTiles = tiles.filter((_, i) => i % 896 < 320);
+    const coastTiles = tiles.filter((_, i) => i % 896 < 448);
     quantize(coastTiles, 320).forEach(encode);
-    const seaTiles = tiles.filter((_, i) => i % 896 >= 320);
+    const seaTiles = tiles.filter((_, i) => i % 896 >= 448);
     quantize(seaTiles, 940).forEach((t, i) => encode(t, i + 320));
     for (let n = 0; n < 60; n++) {
       for (let i = 0; i < 896; i++)
         out.writeUInt16LE(
-          512 + (i < 320 ? coastTiles[n * 320 + i].id : 320 + seaTiles[n * 576 + i - 320].id),
+          512 + (i < 448 ? coastTiles[n * 448 + i].id : 320 + seaTiles[n * 448 + i - 448].id),
           57344 + n * 16384 + i * 2,
         );
     }

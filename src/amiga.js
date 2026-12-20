@@ -1,3 +1,4 @@
+import { inlet } from './inlet.js';
 import { rider } from './art.js';
 import { horizonView } from './bay.js';
 import { engine, source } from './common.js';
@@ -51,15 +52,17 @@ export function makeProject() {
     }),
   );
   const pal = palette.map((c) => ((c >> 12) & 3840) | ((c >> 8) & 240) | ((c >> 4) & 15));
+  const { buf, defs } = inlet('amiga');
   const code = source('amiga.c')
     .replace('// PALETTE', 'static const unsigned short palette[]={' + pal + '};')
-    .replace('// GAME', source('m68k.h') + engine());
+    .replace('// GAME', source('m68k.h') + defs + engine() + source('inlet.h'));
   return {
     language: 'c',
     ext: 'adf',
     sources: { 'main.c': code, 'assets.s': source('amiga.s') },
     files: {
       'hero.bin': hero,
+      'inlet.bin': buf,
       'maps.bin': maps,
       'atlas.bin': atlas,
       'stamp.bin': Buffer.from(

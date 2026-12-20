@@ -516,7 +516,7 @@ Layer
     sta PF2
     sta WSYNC
     lda bank
-    cpy #30
+    cpy #26
     bne KeepEven
     sta $3f
 KeepEven
@@ -591,7 +591,7 @@ OddLayer
     sta PF2
     sta WSYNC
     lda bank
-    cpy #30
+    cpy #26
     bne KeepOdd
     sta $3f
 KeepOdd
@@ -692,9 +692,10 @@ Meadow
     ds 7,$0e
     ds 9,$ae
     ds 7,$9c
-    ds 7,$98
-    ds 3,$d6
-    ds 3,$96
+    ds 4,$98
+    ds 4,$d4
+    ds 3,$c6
+    ds 2,$d8
     ds 7,$0e
     align 256
 Ring

@@ -1,4 +1,5 @@
-import { courseView, skyPixel } from './bay.js';
+import { channel } from './channel.js';
+import { courseView } from './bay.js';
 import { ocean, surface } from './nes-ocean.js';
 import { riderSprite, source, table } from './slalom.js';
 import { font } from './art.js';
@@ -12,34 +13,38 @@ export function makeProject() {
         for (let p = 0; p < 2; p++) chr[16 * id + 8 * p + y] |= ((v >> p) & 1) << (7 - x);
       }
   }
-  // Four quadrants each carry the same 12 sea states, with 24 different
+  // Four quadrants each carry the same 12 sea states, with 18 different
   // sky strips. The two indices can advance independently in MMC5 ExRAM.
   for (let f = 0; f < 12; f++) {
     const { ink, pal } = ocean(f / 12);
     for (let x = 0; x < 64; x++)
       maps[f * 1024 + 960 + x] = Math.round(8 - 6 * surface(x * 4, 184, (f * Math.PI) / 6));
-    for (let j = 256; j < 960; j++) {
-      const bank = 4 + 4 * f + (j >> 8),
+    for (let j = 384; j < 960; j++) {
+      // The unused half of every second shoreline bank holds the first four water rows.
+      const bank = j < 512 ? 29 + 2 * f : 2 + 2 * f + (j >> 8),
         base = (j % 32) * 8 + (j >> 5) * 2048;
       maps[f * 1024 + j] = bank + 64 * pal[j];
       for (let page = 0; page < 4; page++)
         put((page * 64 + bank) * 256 + (j & 255), (x, y) => ink[base + y * 256 + x]);
     }
   }
-  for (let h = 0; h < 96; h++) {
-    const p = h % 24,
-      page = (h / 24) | 0,
-      bank = p < 12 ? 4 + p * 4 : 40 + p;
-    for (let j = 0; j < 256; j++) {
-      const t = Array.from({ length: 64 }, (_, k) =>
-        skyPixel(h / 96 + ((j % 32) * 8 + (k & 7)) / 1088, ((j >> 5) * 8 + (k >> 3)) / 64),
+  for (let h = 0; h < 72; h++) {
+    const inlet = channel(new Uint8Array(256 * 96), 256, 96, h / 72, 96);
+    const p = h % 18,
+      page = (h / 18) | 0,
+      base = 28 + p * 2;
+    for (let j = 0; j < 384; j++) {
+      const bank = base + (j >> 8);
+      const t = Array.from(
+        { length: 64 },
+        (_, k) => inlet[((j >> 5) * 8 + (k >> 3)) * 256 + (j % 32) * 8 + (k & 7)],
       );
       const pal = t.some((c) => c === 14 || c === 15) ? 3 : t.some((c) => c >= 10 || c < 3) ? 2 : 0;
-      maps[(8 + page) * 8192 + p * 256 + j] = bank + 64 * pal;
-      put((page * 64 + bank) * 256 + j, (x, y) => {
+      maps[65536 + h * 512 + j] = bank + 64 * pal;
+      put((page * 64 + bank) * 256 + (j & 255), (x, y) => {
         const v = t[x + 8 * y];
         return pal === 2
-          ? v === 12
+          ? v === 12 || v === 13 || v === 9
             ? 3
             : v === 11
               ? 2
@@ -127,10 +132,10 @@ export function makeProject() {
     table('impactRise', 21, (i) => Math.round(i * (20 - i) * 0.27)) +
     table('impactSpread', 21, (i) => Math.round(9 + 1.5 * (20 - i))) +
     table('drift', 384, (i) => Math.round(views[i].a * 128) & 127) +
-    table('azimuth', 384, (i) => Math.round(views[i].a * 96) % 96) +
-    table('bearingBank', 96, (i) => 136 + Math.floor(i / 24)) +
-    table('bearingPage', 96, (i) => (i % 24) + 160) +
-    table('quadrant', 96, (i) => Math.floor(i / 24)) +
+    table('azimuth', 384, (i) => Math.floor((i * 72) / 384)) +
+    table('bearingBank', 72, (i) => 136 + Math.floor(i / 16)) +
+    table('bearingPage', 72, (i) => (i % 16) * 2 + 160) +
+    table('quadrant', 72, (i) => Math.floor(i / 18)) +
     table('bend', 384, (i) => Math.round(views[i].points[2][0] * 38 * Math.min(1, (32 - (i % 32)) / 10))) +
     table('ahead', 384, (i) => Math.round(views[i].points[3][0] * 65)) +
     table('farther', 384, (i) => Math.round(views[i].points[4][0] * 66)) +

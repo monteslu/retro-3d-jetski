@@ -98,7 +98,7 @@ export function makeProject(gg = false) {
         table('craft', actors) +
         table(
           'yawTable',
-          track(48).direction.map((i) => Math.floor((i * 48) / 128)),
+          track(48).direction.map((_, i) => Math.floor(i / 12)),
         ) +
         table(
           'drift',

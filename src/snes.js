@@ -1,4 +1,5 @@
-import { panorama, track, guides, floatTile } from './bay.js';
+import { panorama } from './channel.js';
+import { track, guides, floatTile } from './bay.js';
 import { spray, wake } from './snes-spray.js';
 import { colors, skylineTile, oceanFrame, quadrant } from './snes-bay.js';
 
@@ -29,6 +30,8 @@ export function makeProject() {
     files = {
       'sky0.bin': skyMap.subarray(0, 32768),
       'sky1.bin': skyMap.subarray(32768, 65536),
+      'sky2.bin': skyMap.subarray(65536, 98304),
+      'sky3.bin': skyMap.subarray(98304),
       'sea.bin': ocean,
       'foam.bin': foam,
       'poses.bin': poses,
@@ -108,7 +111,7 @@ export function makeProject() {
   let asm =
     readFileSync(new URL('snes.asm', import.meta.url), 'utf8') +
     'bearings: db ' +
-    course.direction +
+    course.direction.map((_, i) => Math.floor((i * 128) / 720)) +
     '\nforces: db ' +
     course.force.map((i) => i & 255) +
     '\nleads: db ' +
@@ -132,6 +135,7 @@ export function makeProject() {
     files['map' + i + '.bin'] = buf;
     asm += 'org $' + (131 + i).toString(16) + '8000' + inc('map' + i + '.bin');
   });
-  asm += 'org $908000\nincbin "sky0.bin"\norg $918000\nincbin "sky1.bin"\norg $9fffff\ndb $ff\n';
+  asm +=
+    'org $908000\nincbin "sky0.bin"\norg $918000\nincbin "sky1.bin"\norg $928000\nincbin "sky2.bin"\norg $938000\nincbin "sky3.bin"\norg $9fffff\ndb $ff\n';
   return { asm, files, ext: 'sfc' };
 }

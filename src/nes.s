@@ -333,12 +333,22 @@ score:
  sta $5c00,y
  iny
  bne :-
- inc ptr+1
- .repeat 3,i
-: lda (ptr),y
- sta $5d00+i*256,y
+ inc bearingPtr+1
+: lda (bearingPtr),y
+ sta $5d00,y
  iny
- .if i=2
+ bpl :-
+ inc ptr+1
+: lda (ptr),y
+ sta $5d00,y
+ iny
+ bne :-
+ inc ptr+1
+ .repeat 2,i
+: lda (ptr),y
+ sta $5e00+i*256,y
+ iny
+ .if i=1
  cpy #192
  .endif
  bne :-

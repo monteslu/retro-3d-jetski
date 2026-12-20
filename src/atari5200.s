@@ -113,9 +113,9 @@ loop:
  beq toLow
  ldx #0
 hi:
- .repeat 11,i
- lda $4400+i*256,x
- sta $2400+i*256,x
+ .repeat 9,i
+ lda $4600+i*256,x
+ sta $2600+i*256,x
  .endrepeat
  inx
  beq copied
@@ -123,15 +123,15 @@ hi:
 toLow:
  ldx #0
 lo:
- .repeat 11,i
- lda $4400+i*256,x
- sta $1400+i*256,x
+ .repeat 9,i
+ lda $4600+i*256,x
+ sta $1600+i*256,x
  .endrepeat
  inx
  beq copied
  jmp lo
 copied:
- lda helm
+ lda scene
  lsr
  cmp #60
  bcc :+
@@ -143,7 +143,7 @@ copied:
  beq skyLow
  ldx #0
 skyHigh:
- .repeat 4,i
+ .repeat 6,i
  lda $4000+i*256,x
  sta $2000+i*256,x
  .endrepeat
@@ -153,7 +153,7 @@ skyHigh:
 skyLow:
  ldx #0
 skyCopy:
- .repeat 4,i
+ .repeat 6,i
  lda $4000+i*256,x
  sta $1000+i*256,x
  .endrepeat
@@ -255,12 +255,12 @@ bank:
 : clc
  tya
  adc base
- cpy #4
+ cpy #6
  bcs :+
  sta skyHigh+2,x
  sta skyCopy+2,x
 : clc
- adc #4
+ adc #6
  sta lo+2,x
  sta hi+2,x
  iny
@@ -270,7 +270,7 @@ bank:
  inx
  inx
  inx
- cpx #66
+ cpx #54
  bcc :--
  rts
 ripple:

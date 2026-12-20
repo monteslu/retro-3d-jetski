@@ -54,7 +54,7 @@ boot:
  sta $2780,x
  dex
  bpl :-
- ldx #64
+ ldx #88
 : lda $ab00,x
  sta $2600,x
  inx
@@ -125,11 +125,11 @@ prepare:
  sta $9b
  ; Cache the selected shoreline palette during blanking. MARIA can
  ; then change water banks without altering the new display list.
- ldx helm
+ ldx scene
  lda headBanks,x
  sta pending
  sta $8000
- ldx #63
+ ldx #87
 : lda $ab00,x
  sta $2600,x
  dex
@@ -288,12 +288,12 @@ headBanks:
 
 colors:
  .byte $86,$98,$9e,0,$98,$ab,$0e,0,$98,$ac,$0e,0,$c4,$ac,$0e,0
- .byte $98,$c6,$cc,0,$00,$36,$0e,0,$80,$86,$ac,0,$72,$ae,$0f,0
+ .byte $86,$c6,$0e,0,$00,$36,$0e,0,$80,$86,$ac,0,$72,$ae,$0f,0
 empty: .byte 0,0
 .macro list base
  .byte 15,>empty,<empty
  .repeat 26,i
- .byte 7+128*(i=8),>(base+i*128),<(base+i*128)
+ .byte 7+128*(i=11),>(base+i*128),<(base+i*128)
  .endrepeat
  .repeat 4
  .byte 15,>empty,<empty

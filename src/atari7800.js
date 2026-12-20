@@ -1,4 +1,4 @@
-import { horizonView } from './bay.js';
+import { channel } from './channel.js';
 import { source, surfSprite, ring, table } from './slalom.js';
 import { sea } from './sea.js';
 export function makeProject() {
@@ -6,20 +6,21 @@ export function makeProject() {
   const fixed = Buffer.alloc(12288);
   for (let n = 0; n < 30; n++) {
     const b = views.subarray(n * 16384);
-    const pix = horizonView(sea(160, 208, n / 30), 160, 208, n / 30);
+    const pix = channel(sea(160, 208, n / 30), 160, 208, n / 30, 88);
     for (let i = 0; i < 26; i++) {
       const at = ((i / 6) | 0) * 2048 + 40 * (i % 6);
       for (let j = 0; j < 8; j++) {
         let land = 0;
         for (let y = 0; y < 8; y++)
           for (let x = 0; x < 20; x++) if (pix[(8 * i + y) * 160 + j * 20 + x] >= 10) land++;
-        const pal = land >= 12 ? 3 : i < 8 ? 2 : i < 17 ? 0 : 1;
+        const pal = land >= 12 ? (i < 5 ? 3 : 4) : i < 6 ? 2 : i < 17 ? 0 : 1;
         b[0xb00 + 8192 + i * 8 + j] = (pal << 5) + 27;
         const lut = [
           [0, 0, 0, 1, 1, 2, 2, 3, 3, 3],
           [0, 0, 0, 0, 1, 1, 2, 2, 3, 3],
           [0, 0, 0, 1, 1, 1, 2, 2, 3, 3],
-          [0, 0, 0, 0, 0, 0, 2, 2, 3, 3, 1, 1, 1, 3, 3, 0],
+          [0, 0, 0, 0, 0, 2, 2, 2, 3, 3, 0, 1, 1, 3, 3, 0],
+          [0, 0, 0, 1, 1, 1, 3, 3, 3, 3, 0, 2, 2, 3, 3, 0],
         ][pal];
         for (let y = 0; y < 8; y++)
           for (let x = 0; x < 20; x++) {
@@ -48,7 +49,7 @@ export function makeProject() {
     asm += '.segment "V' + i + '"\n.incbin "views.bin", ' + i * 16384 + ',16384\n';
   asm +=
     source('atari7800.s') +
-    source('slalom.s') +
+    source('slalom.s', 128) +
     table('sprLo', 64, (i) => (i % 12) * 20) +
     table('sprHi', 64, (i) => 192 + ((i / 12) | 0) * 8);
   return {

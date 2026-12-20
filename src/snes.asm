@@ -332,8 +332,8 @@ loop:
  lda $03
  lsr
  and #$3f
- ldy #$5100
- ldx #$0500
+ ldy #$5180
+ ldx #$0400
  jsr map
  lda $06
  ora #$40
@@ -399,9 +399,9 @@ map:
  asl
  asl
  ora #$80
- cpx #$0500
+ cpx #$0400
  bne .ready
- ora #$02
+ ora #$03
 .ready:
  sta $4303
  stz $4302
@@ -1002,20 +1002,25 @@ skyline:
 .forward:
  lda $59
  and #$7f
- cmp #$40
  pha
- lda #$10
- adc #$00
+ lsr
+ lsr
+ lsr
+ lsr
+ lsr
+ clc
+ adc #$10
  sta $4304
  pla
- and #$3f
+ and #$1f
+ asl
  asl
  ora #$80
  sta $4303
  stz $4302
  ldx #$5000
  stx $2116
- ldx #$0200
+ ldx #$0300
  stx $4305
  lda #$01
  sta $420b

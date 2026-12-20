@@ -70,8 +70,11 @@ static void patch(void){
 #else
 void compose(void){
 
- // The horizon is persistent in both pages. Only copy the water rows.
- __builtin_memcpy(screen+256*BPP,(const u8*)(0x8000+256*BPP),512*BPP);
+ // Rows 8..11 belong to the approaching cliffs. Patch the gate
+ // after both copies so it remains in front of the shoreline.
+ __builtin_memcpy(screen+384*BPP,(const u8*)(0x8000+384*BPP),384*BPP);
+ BANK=azimuth+BPP;
+ __builtin_memcpy(screen+256*BPP,(const u8*)(0x8000+256*BPP),128*BPP);
  BANK=age+BPP+(surface?24:0);
 #endif
  // Patch a translated list of water tiles. X is biased by 16, Y by 8.

@@ -60,3 +60,7 @@ drawHero:
  dbra %d4,1b
  movem.l (%sp)+,%d2-%d4
  rts
+
+.section .rodata
+.globl banks
+banks: .incbin "inlet.bin"

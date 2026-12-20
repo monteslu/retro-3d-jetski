@@ -18,11 +18,13 @@ power=$af
 lapNo=$b4
 charge=$b5
 helm=$b6
+scene=$b9
 oldHelm=$b7
 burst=$b8
 init:
  lda #0
  sta helm
+ sta scene
  sta burst
  lda #0
  sta lapNo
@@ -256,6 +258,8 @@ turnView:
  lsr
  ora helm
  tax
+ lda progressView,x
+ sta scene
  lda lapNo
  cmp #1
  beq mirrorBay

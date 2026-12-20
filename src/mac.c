@@ -77,6 +77,7 @@ void main(void) {
     for (int i = 0; i < 3; i++)
       run(&player, !!(pad & 16) - !!(pad & 8), dive || (pad & 64), pad & 32,
           dive);
+    inlet(&player, (const B *)(ROMDEV_DATA + N * size));
     paintRace(&player, frame++);
 #if MONO
     volatile L *dst = *(volatile L *volatile *)0x824;

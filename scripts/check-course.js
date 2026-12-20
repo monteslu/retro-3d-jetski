@@ -47,9 +47,36 @@ assert.ok(0x20000 + 256 * 240 * 160 <= 0xa00000);
 assert.ok(data.every((ink) => ink >= 240));
 for (const [i, [x, z, height]] of points.entries()) {
   const [cx, cz, heading] = circuit.track[i & 255];
-  const a = heading * Math.PI / 128;
+  const a = (heading * Math.PI) / 128;
   const offset = (z - cz) * Math.cos(a) - (x - cx) * Math.sin(a);
   assert.ok((i < 256 ? -offset : offset) > 150);
   assert.ok(height > 0 && height < 256);
 }
 console.log('GBA bank clearance and texture layout passed.');
+
+// Each port changes data sources at a different raster line. A bank must
+// reach down past the horizon without overwriting the independent waves.
+import { channel } from '../src/channel.js';
+for (const [w, h, rows, views] of [
+  [40, 84, 30, 88],
+  [128, 128, 53, 24],
+  [160, 208, 88, 30],
+  [160, 102, 51, 48],
+  [160, 96, 38, 60],
+  [160, 144, 48, 48],
+  [160, 144, 72, 48],
+  [160, 200, 72, 60],
+  [256, 192, 96, 48],
+  [256, 224, 112, 60],
+  [256, 96, 96, 72],
+  [320, 96, 96, 128],
+]) {
+  const pixels = new Uint8Array(w * h).fill(255);
+  for (let n = 0; n < views; n++) {
+    channel(pixels, w, h, n / views, rows);
+    assert.ok(pixels.subarray(0, w * rows).every((c) => c < 16));
+    assert.ok(pixels.subarray(Math.ceil(rows * 0.6) * w, w * rows).some((c) => c >= 10));
+    assert.ok(pixels.subarray(w * rows).every((c) => c === 255));
+  }
+}
+console.log('Sprint shorelines, palette indices and water split boundaries passed.');

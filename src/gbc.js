@@ -93,7 +93,7 @@ export function makeProject(mono = false) {
     asm:
       asm +
       '\nSECTION "Helm", ROM0\nTurnTable: db ' +
-      track(24).direction.map((i) => Math.floor((i * 48) / 128) + 1) +
+      track(24).direction.map((_, i) => Math.floor(i / 6) + 1) +
       '\nPushTable: db ' +
       track(24).force.map((i) => i & 255) +
       '\nLookTable: db ' +

@@ -119,7 +119,7 @@ loop:
  lda joy,x
  sta buttons
  jsr tick
- lda helm
+ lda scene
  lsr
  cmp #60
  bcc :+
@@ -164,7 +164,7 @@ back:
  sta $4800,x
  inx
  bne :-
- ldx #23
+ ldx #103
 : lda $8900,x
  sta $4800+256,x
  dex
@@ -191,7 +191,7 @@ first:
  sta $4400,x
  inx
  bne :-
- ldx #23
+ ldx #103
 : lda $8900,x
  sta $4400+256,x
  dex

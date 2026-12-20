@@ -1,4 +1,4 @@
-import { horizonView } from './bay.js';
+import { channel } from './channel.js';
 import { source as read, surfSprite, ring, table } from './slalom.js';
 import { sea } from './sea.js';
 export function makeProject() {
@@ -8,7 +8,7 @@ export function makeProject() {
   const data = Buffer.alloc(127 * 16384);
   for (let n = 0; n < 24; n++) {
     data.set(
-      horizonView(sea(128, 128, n / 24), 128, 128, n / 24).map((v) => palette[v]),
+      channel(sea(128, 128, n / 24), 128, 128, n / 24, 53).map((v) => palette[v]),
       (n + 96) * 16384,
     );
   }
@@ -32,7 +32,7 @@ export function makeProject() {
   }
   const source =
     read('gametank.s') +
-    read('slalom.s') +
+    read('slalom.s', 128) +
     table('scaleX', 160, (n) => Math.floor(n * 0.8)) +
     table('scaleY', 192, (n) => Math.floor(n * 0.64)) +
     table('wave', 256, (i) => Math.round(23 * Math.sin((i * Math.PI) / 128)));

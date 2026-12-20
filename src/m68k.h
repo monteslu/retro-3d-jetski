@@ -25,3 +25,9 @@ unsigned long __mulsi3(unsigned long a, unsigned long b) {
   result += (cross + other) << 16;
   return result;
 }
+
+#ifdef PLANAR
+static unsigned char coastDepth[40];
+#else
+#define coastDepth (back + 76800UL)
+#endif

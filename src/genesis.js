@@ -1,4 +1,5 @@
-import { panorama, track, guides, floatTile } from './bay.js';
+import { panorama } from './channel.js';
+import { track, guides, floatTile } from './bay.js';
 import { source } from './common.js';
 import { meter, marker, model } from './sprint.js';
 import { colors, waves, crest, wake, stroke } from './genesis-bay.js';
@@ -15,7 +16,7 @@ export function makeProject() {
   }).flat();
   const { dict, map } = panorama(128, 320, 40),
     course = track(60);
-  const world = Buffer.alloc(52 * 32768),
+  const world = Buffer.alloc(54 * 32768),
     actors = Buffer.alloc(60160 + 3 * 32 * 3072 + 4096 + 992 + 128);
   for (let k = 0; k < 4; k++) store(actors, 360160 + 32 * k, floatTile(k));
   map.copy(world, 48 * 32768);
@@ -110,7 +111,7 @@ export function makeProject() {
         guides(320).flat(2) +
         '};\n' +
         'static const signed char bearings[]={' +
-        course.direction +
+        course.direction.map((_, i) => Math.floor((i * 128) / 720)) +
         '}, forces[]={' +
         course.force +
         '},leads[]={' +

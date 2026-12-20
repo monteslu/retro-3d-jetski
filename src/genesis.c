@@ -94,8 +94,8 @@ static void moveWater(u16 frame, u16 step) {
   DMA_doDma(DMA_VRAM, (void *)(p + offset), offset + (frame & 1) * 4800, 1200,
             2);
   if (step) {
-    DMA_doDma(DMA_VRAM, (void *)(p + 16384), (frame & 1 ? 0xe400 : 0xc400),
-              1280, 2);
+    DMA_doDma(DMA_VRAM, (void *)(p + 16896), (frame & 1 ? 0xe600 : 0xc600),
+              1024, 2);
     show(frame & 1);
   }
 }
@@ -303,8 +303,8 @@ int main(bool hard) {
       DMA_doDma(DMA_VRAM, (void *)(data), 45440, 1360, 2);
     DMA_doDma(DMA_VRAM, sat, 0xf800, num * 4, 2);
     if (phase)
-      DMA_doDma(DMA_VRAM, (void *)(world + 48UL * 32768 + 1024UL * bearing),
-                view & 1 ? 0xe000 : 0xc000, 512, 2);
+      DMA_doDma(DMA_VRAM, (void *)(world + 48UL * 32768 + 1536UL * bearing),
+                view & 1 ? 0xe000 : 0xc000, 768, 2);
     moveWater(view, phase++);
     if (phase == 2) {
       phase = 0;

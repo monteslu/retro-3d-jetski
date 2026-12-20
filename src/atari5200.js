@@ -1,10 +1,10 @@
-import { horizonView } from './bay.js';
+import { channel } from './channel.js';
 import { source, surfSprite, ring, table } from './slalom.js';
 import { sea } from './sea.js';
 export function makeProject() {
   const views = Buffer.alloc(15 * 32768);
   for (let i = 0; i < 60; i++) {
-    const pix = horizonView(sea(160, 96, i / 60), 160, 96, i / 60);
+    const pix = channel(sea(160, 96, i / 60), 160, 96, i / 60, 38);
     for (let k = 0; k < pix.length; k++) {
       const val = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 0, 1, 2, 3, 1, 0][pix[k]];
       views[i * 8192 + (k >> 2)] |= val << (6 - 2 * (k & 3));

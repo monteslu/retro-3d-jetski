@@ -1,4 +1,4 @@
-import { horizonView } from './bay.js';
+import { channel } from './channel.js';
 import { source, ring, surfSprite } from './slalom.js';
 import { palette, sea } from './sea.js';
 function crest(phase) {
@@ -21,7 +21,7 @@ function crest(phase) {
 export function makeProject() {
   const data = Buffer.alloc(524288);
   for (let n = 0; n < 48; n++) {
-    const f = horizonView(sea(160, 102, n / 48), 160, 102, n / 48),
+    const f = channel(sea(160, 102, n / 48), 160, 102, n / 48, 51),
       start = 32768 + n * 10240;
     for (let i = 0; i < 8160; i++) data[start + i] = 16 * f[2 * i] + f[2 * i + 1];
     crest(n % 16).copy(data, start + 8192);
@@ -36,7 +36,7 @@ export function makeProject() {
       'main.s':
         source('lynx.s') +
         '\n' +
-        source('slalom.s')
+        source('slalom.s', 128)
           .replaceAll('$a', '$c')
           .replace(/\b(tick|face|frame|buttons|init|score|advance|stop|power)\b/g, 'race_$1'),
     },

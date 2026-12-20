@@ -1,12 +1,13 @@
 import { rider } from './art.js';
 import { source as read } from './common.js';
 import { track } from './bay.js';
-export function source(name) {
+export function source(name, views = 120) {
   if (name !== 'slalom.s') return read(name);
   const { direction, lead } = track(16);
   return (
     read(name) +
     table('headings', 192, (i) => direction[i]) +
+    table('progressView', 192, (i) => Math.floor((i * views) / 192)) +
     table('bends', 192, (i) => Math.round(lead[i] * 0.51))
   );
 }

@@ -178,7 +178,7 @@ loop:
  dey
  bne :--
  .endrepeat
- ldx helm
+ ldx scene
  lda horizonBank,x
  sta angle
  lda angle
@@ -188,7 +188,7 @@ loop:
  sta $2005
  lda #64
  sta $4004
- lda #37
+ lda #53
  sta $4005
  .repeat 2,i
  lda angle

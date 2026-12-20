@@ -1,7 +1,6 @@
 // Breakwater Bay, two opposed halves. In the second half every tangent
 // reverses, closing the circuit exactly. Heading is measured in turns.
 import { horizon } from './gba-sky.js';
-import { quantize } from './ridge-tiles.js';
 const { floor, round, sin, cos, PI, abs, min, max } = Math;
 const turns = [0, 0, -16, 14, 4, 32, 64];
 export function heading(s) {
@@ -50,31 +49,6 @@ export function skyPixel(x, y) {
   }
   if (c < 16) return c;
   return min(9, max(3, round(3 + (c - 16) * 0.195)));
-}
-export function panorama(count, cap, cols, snes = false) {
-  const tiles = [];
-  for (let i = 0; i < count * 8; i++) {
-    const x = i % count,
-      y = (i / count) | 0;
-    const tile = Uint8Array.from({ length: 64 }, (_, k) =>
-      skyPixel((x + (k % 8) / 8) / count, (8 * y + (k >> 3)) / 64),
-    );
-    tiles.push(tile);
-  }
-  // Protect the lighthouse and palm silhouettes from averaging.
-  const land = tiles.filter((t) => t.some((v) => v >= 10 || v < 3)),
-    water = tiles.filter((t) => !land.includes(t));
-  const l = quantize(land, min(land.length, Math.floor(cap * 0.53))),
-    w = quantize(water, cap - l.length);
-  for (const t of water) t.id += l.length;
-  const map = Buffer.alloc(count * 1024);
-  for (let j = 0; j < count; j++)
-    for (let i = 0; i < cols * 8; i++) {
-      const id = tiles[Math.floor(i / cols) * count + ((j + (i % cols)) % count)].id;
-      if (snes) map.writeUInt16LE(0x2000 | id, j * 512 + i * 2);
-      else map.writeUInt16BE(960 + id, j * 1024 + Math.floor(i / cols) * 128 + (i % cols) * 2);
-    }
-  return { dict: l.concat(w), map };
 }
 export function viewTable(n, steps) {
   return Array.from({ length: 12 * steps }, (_, i) => ((round(n * heading(i / steps)) % n) + n) % n);

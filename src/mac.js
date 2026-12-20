@@ -1,3 +1,4 @@
+import { inlet } from './inlet.js';
 import { horizonView } from './bay.js';
 import { light, color } from './gba-light.js';
 import { engine, source } from './common.js';
@@ -28,6 +29,7 @@ export function makeProject(mono = true) {
     }
     maps.push(bits);
   }
+  const { buf, defs } = inlet(mono ? 'mono' : 'color');
   const code =
     '#define MONO ' +
     +mono +
@@ -36,11 +38,11 @@ export function makeProject(mono = true) {
     '\nstatic const unsigned long palette[]={' +
     color +
     '};\n' +
-    source('mac.c').replace('// GAME', source('m68k.h') + engine());
+    source('mac.c').replace('// GAME', source('m68k.h') + defs + engine() + source('inlet.h'));
   return {
     language: 'c',
     ext: 'bin',
     sources: { 'main.c': code },
-    files: { 'data.bin': Buffer.concat([...maps]) },
+    files: { 'data.bin': Buffer.concat([...maps, buf]) },
   };
 }

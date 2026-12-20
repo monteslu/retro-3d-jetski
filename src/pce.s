@@ -96,7 +96,7 @@ loop:
  cmp #60
  bcc :+
  stz yaw
-: lda helm
+: lda scene
  lsr
  cmp #60
  bcc :+
@@ -105,7 +105,7 @@ loop:
  vdc 0,0
  st0 #2
  .repeat 28,j
- .if j=10
+ .if j=14
  lda yaw
  jsr bank
  .endif

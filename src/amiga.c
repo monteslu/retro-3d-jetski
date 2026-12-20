@@ -49,7 +49,7 @@ static void init(void) {
   REG(0x96) = 0x8243;
 }
 extern void drawHero(const B *, B *);
-extern const B hero[], maps[], stamp[];
+extern const B banks[], hero[], maps[], stamp[];
 extern void expand(const B *, B *, int);
 static inline void dot(int x, int y, int c) {
   if ((unsigned)x >= 320)
@@ -88,6 +88,7 @@ int main(void) {
     REG(0xb6) = 620 + (t & 7) * 22;
     for (int j = 0; j < 5; j++)
       run(&swimmer, right - left, fire || up, down, fire);
+    inlet(&swimmer, banks);
     paintRace(&swimmer, frame);
     sync();
     PTR(0x80) = (L)copper[frame & 1];

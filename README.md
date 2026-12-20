@@ -53,7 +53,7 @@ All footage comes from romdev emulators. The Macintosh builds use the romdev pre
 
 Release gas after the finish and press it again to retry. Steering assist pulls you back toward the course. On GBA tap B once the meter fills. On Mac and Amiga holding the turbo button spends a charge as soon as it becomes available.
 
-The [race engine](src/race.h) uses world coordinates, a fixed-point heading, depth-sorted projection and computer riders following the 256-point racing line. The [course](src/atoll.json) contains 29 buoy positions and 11 ramps from the Cartwheel game. Every third buoy moves onto the centerline, so you need to choose a side to keep your streak. The GBA turns a panoramic skyline with the camera and samples the same pair of swells for hull lift and water highlights. Amiga and Macintosh select a panoramic shoreline by heading and animate the sea independently. Buoyancy is simplified. This version has a single course and single-player racing.
+The [race engine](src/race.h) uses world coordinates, a fixed-point heading, depth-sorted projection and computer riders following the 256-point racing line. The [course](src/atoll.json) contains 29 buoy positions and 11 ramps from the Cartwheel game. Every third buoy moves onto the centerline, so you need to choose a side to keep your streak. The GBA turns a panoramic skyline with the camera and samples the same pair of swells for hull lift and water highlights. Amiga and Macintosh project the same banks as GBA using eight-pixel strips over an independently animated sea. Buoyancy is simplified. This version has a single course and single-player racing.
 
 ### Sprint
 
@@ -63,7 +63,7 @@ Sprint is a solo challenge. Clear nine of twelve gates **on each lap**. The seco
 
 | Builds | Race details |
 | --- | --- |
-| NES | The left counter tracks passes toward nine. Follow the arrows past the single buoys, leaving yellow on your left and red on your right. Four wide ramps per lap launch the ski. The small buoys preview the next turn. MMC5 combines 96 shoreline views with 12 ocean phases. The hull samples the same wave function as the water art. |
+| NES | The left counter tracks passes toward nine. Follow the arrows past the single buoys, leaving yellow on your left and red on your right. Four wide ramps per lap launch the ski. The small buoys preview the next turn. MMC5 combines 72 shoreline views with 12 ocean phases. The hull samples the same wave function as the water art. |
 | SNES and Genesis | L shows the lap. The right counter fills to 9/9 as you clear gates. The four segments show power. Watch the lines of orange floats for the next bend. Center the steering and hold Down with the throttle button at touchdown for a burst of speed. |
 | Game Boy, Game Boy Color, Master System and Game Gear | Chain clean passes to build speed and line up for the wider ramps. Gate counts decide the result. |
 | Other Sprint builds | Solo gate challenge with jumps and a mirrored second lap. |
@@ -72,7 +72,11 @@ Sprint is a solo challenge. Clear nine of twelve gates **on each lap**. The seco
 
 [Breakwater Bay](src/bay.js) starts with a straight, a 45° left and an 84° right. Two longer corners take you around the headland, including a 90° turn. The second half runs on opposite headings to close the loop. Sprint ties camera direction to progress along this line. Changes in heading push the ski toward the outside of each bend, and you steer across the racing line to compensate. The Atari 2600 uses a shorter seven-gate route with its own camera sequence and lateral targets. Crater Atoll gives the rider an independent heading and position. All versions are single player.
 
-[Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/) inspired the use of precomputed views and shared graphics. Each port adapts the idea to its hardware. SNES runs in **Mode 1**. It selects one of 128 tilemaps built from a shared shoreline dictionary. Genesis also has 128 bearings. The two machines project guide floats ahead of the ski using tables baked from the course. On machines with bitmap displays, the game selects strips or banks of pixels instead of indexing a hardware tilemap. The controller, gate tests, jump timing and race results run in the game.
+In Sprint, the [shoreline generator](src/channel.js) bakes the cliffs, sandy edges and distant skyline into the upper part of each view. The game advances through those views as you pass gates. The waves under the ski animate independently. The smaller cartridges take larger steps between views, especially on GameTank and Atari 7800.
+
+Crater Atoll projects the [two banks](src/coast.js) as you steer. The GBA draws two pixels at a time. [Amiga and Mac](src/inlet.h) draw wider columns to fit their rendering budgets. All three use waterline depth to hide distant objects around bends. The computer versions update more slowly than the GBA.
+
+[Benj Edwards’ BX3D](https://www.bxfoundry.com/bx3d/) inspired the use of precomputed views and shared graphics. Each port adapts the idea to its hardware. SNES runs in **Mode 1**. It selects one of 128 tilemaps built from a shared shoreline dictionary. Genesis also has 128 shoreline maps. The two machines project guide floats ahead of the ski using tables baked from the course. On machines with bitmap displays, the game selects strips or banks of pixels instead of indexing a hardware tilemap. The controller, gate tests, jump timing and race results run in the game.
 
 ## Code by system
 
@@ -110,7 +114,7 @@ The four-shade version uses tile patterns to separate the rider from the whiteca
 
 [Sprint controls](#sprint) · [Source](src/nes-race.s)
 
-Steer early to lean into each turn. The MMC5 renderer selects the shoreline separately from the swell under your hull.
+Steer early to lean into each turn. MMC5 selects 12 rows of shoreline separately from the animated water. Each CHR quadrant stores 18 views. The first four rows of water share the unused half of a shoreline bank.
 
 ### Atari 7800
 
@@ -158,7 +162,7 @@ The HuCard supplies the horizon and water from different banks. Look for the pin
 
 [Crater Atoll controls](#crater-atoll) · [Source](src/amiga.c)
 
-Boot the ADF and use a joystick. The renderer selects one of 24 shoreline views. The capture script uses FFmpeg to crop the PAL border and restore the 320×200 playfield from the doubled horizontal samples.
+Boot the ADF and use a joystick. The renderer selects one of 24 distant views and projects the nearby cliffs into the four bitplanes. The capture script uses FFmpeg to crop the PAL border and restore the 320×200 playfield from the doubled horizontal samples.
 
 ### Genesis
 

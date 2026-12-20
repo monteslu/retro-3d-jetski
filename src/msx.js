@@ -12,7 +12,7 @@ function write(data, id, tile, plus) {
   const ink = plus ? inks : fixed;
   for (let j = 0; j < 8; j++) {
     let row = tile.slice(j * 8, j * 8 + 8);
-    if (id >= 256 && !plus) {
+    if (id >= 256 && !plus && row.every((c) => c < 10)) {
       // A TMS9918 has just three blue inks. Dither between the two
       // closest ones on gentle gradients, retaining the brighter crest.
       const level = [0, 0, 0, 0.28, 1, 1.66, 2, 2.25, 2.66, 3];
@@ -90,7 +90,7 @@ export function makeProject(plus = false) {
         table('palette', paletteBytes) +
         table(
           'yawTable',
-          track(48).direction.map((i) => Math.floor((i * 48) / 128)),
+          track(48).direction.map((_, i) => Math.floor(i / 12)),
         ) +
         table(
           'drift',

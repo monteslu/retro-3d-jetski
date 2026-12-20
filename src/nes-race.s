@@ -315,7 +315,7 @@ bearingReady:
  sec
  sbc farX
  sta farX
- lda #96
+ lda #72
  sec
  sbc temp
 : sta temp
@@ -325,13 +325,13 @@ bearingReady:
  clc
  adc temp
  clc
- adc #92
- cmp #96
+ adc #68
+ cmp #72
  bcc :+
- sbc #96
- cmp #96
+ sbc #72
+ cmp #72
  bcc :+
- sbc #96
+ sbc #72
 : sta pan
  lda swAge
  lsr
