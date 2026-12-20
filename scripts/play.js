@@ -151,15 +151,15 @@ try {
     // Each character holds A and the indicated direction for 16 frames.
     // Pulse turbo every third input. No savestates or memory writes.
     const line = [
-      '............................L..L.R..RL.....LR.....RRLL.........R....L..L',
-      'RR......LRRLL..R...L..............L..LRR......LRRLLRR...L..............L',
-      '...R..........RL.R..LRRLL........LRL...R.L.....L............RLL.RLLR....',
-      'L...RLLRR.LRRLL...R..LRRLLR.....RL.......LRRLLLR..RL.......LRRLL.R...L..',
-      '...LRRLL.RLL.RLLLRR......LR..........R....L.................LRRLLLRR....',
-      '......RLLRRR....LR................L...LRR..........L....................',
-      '.....L...RLLRRLLRRLL...R...LRRLLRRLLRR...........L..L.R........LRRLL.R..',
-      '.L.RLL............L...RLLRRLL......R...L............LRRLLLRR............',
-      'RL..R..RLL....L..............L..RLL.....L........',
+      '............................L...LRR..........LRRLLRRR.L.RLLR.RL.........',
+      '.LRLLR..RL........L.......R.LLRRLLRRLL.........L..RL.....L.RLL..R...LRRL',
+      'L..........L...R...R.........RRLL...LRRLLRRLL...L..LRRLL...LR...........',
+      '.RLL.........LLRR............R...L......RL....LRRLLL.RLLR.........RLLR..',
+      '..LRRLL.RLLRRLLL...RLLRRLL.......R...L............LR....R..........RLRR.',
+      '.L............LR.LRR....LRRLL.......................L..L.R............R.',
+      '.LRRLL.R.......LRRLLLRR.LRR....L.........R.....L....................L..L',
+      'RR...........RLL..LR............L..LRRR........RL.R.R.L...L.RLLRRLL..L..',
+      'RL.LRRLL..L.RLLRR',
     ].join('');
     route = Array.from(line, (d, i) =>
       step(16, 'a', ...(i % 3 === 1 ? ['b'] : []), ...(d === '.' ? [] : [d === 'L' ? 'left' : 'right'])),

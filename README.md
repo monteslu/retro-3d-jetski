@@ -196,6 +196,8 @@ The blitter assembles the ocean and shoreline on the hidden page before flipping
 
 Tap B after five clean passes. Watch the minimap for the next turn as you come down from a ramp. The [recording](downloads/JetSki-gba.mp4?raw=1) shows a jump around ten seconds in.
 
+The [banks](src/coast.js) follow the racing line in world coordinates. The [camera](src/coast.h) projects them into the same view as the buoys. Close walls pass quickly, distant headlands move slowly and the waterline hides objects around the bend. A [vertical ARM strip routine](src/gba-bank.s) adapts Ridge’s fast drawing approach to pairs of textured cliff pixels.
+
 The renderer transfers the water below the horizon with DMA, then scrolls the skyline according to your heading. The drawing code runs in fast internal RAM and writes adjacent opaque sprite pixels in pairs. The spray follows the hull through turns and flares on landing.
 
 ## Build with romdev

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { shore } from '../src/coast.js';
+import circuit from '../src/atoll.json' with { type: 'json' };
 import { guides, heading, track } from '../src/bay.js';
 
 // Check every resolution used by Sprint, including the north crossing.
@@ -36,3 +38,18 @@ const source = readFileSync(new URL('../src/snes.asm', import.meta.url), 'utf8')
 assert.match(source, /lda #\$01\s+sta \$2105/i);
 assert.equal(source.match(/\$2105\b/g)?.length, 1);
 console.log('Sprint geometry, float bounds and SNES Mode 1 passed.');
+
+// The 1 MiB coast atlas sits between the wave frames and reciprocal table.
+const { data, points } = shore();
+assert.equal(points.length, 512);
+assert.equal(data.length, 0xb00000 - 0xa00000);
+assert.ok(0x20000 + 256 * 240 * 160 <= 0xa00000);
+assert.ok(data.every((ink) => ink >= 240));
+for (const [i, [x, z, height]] of points.entries()) {
+  const [cx, cz, heading] = circuit.track[i & 255];
+  const a = heading * Math.PI / 128;
+  const offset = (z - cz) * Math.cos(a) - (x - cx) * Math.sin(a);
+  assert.ok((i < 256 ? -offset : offset) > 150);
+  assert.ok(height > 0 && height < 256);
+}
+console.log('GBA bank clearance and texture layout passed.');

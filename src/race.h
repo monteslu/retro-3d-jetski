@@ -87,7 +87,11 @@ static FAST_DRAW void run(Race *r, int steer, int gas, int carve, int turbo) {
   }
   int top = (r->boost ? 61 : 33 + 3 * r->chain + (r->wake ? 5 : 0)) -
             (carve && !r->launch ? 10 : 0);
+#ifdef PACKED_VIDEO
+  if (mag(side) > 150) {
+#else
   if (mag(side) > 290) {
+#endif
     top = 20;
     r->heading = (dir - (side > 0 ? 38 : -38)) & 255;
   }
@@ -316,6 +320,10 @@ static FAST_DRAW void paintRace(Race *r, int t) {
   for (int n = 0; n < count; n++) {
     int x = list[n].x, d = list[n].d, c = list[n].c,
         y = 45 + 7300 / d - swellHeight(r->phase + d - 99) * 98 / d;
+#ifdef PACKED_VIDEO
+    if (shoreline[limit(x >> 1, 0, 119)] > 47 + 7300 / d)
+      continue;
+#endif
     if (list[n].k == 1)
       actor(mark, 14, 23, x, y, limit(5700 / d, 6, 69), 0, c, c == 13);
     else if (list[n].k == 2)

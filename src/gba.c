@@ -67,6 +67,7 @@ static void music(int t, int pickup, int hop) {
 #define SPRAY_COUNT 44
 #define WAKE_STEP 2
 #define MAP_STEP 3
+static unsigned char shoreline[120];
 // GAME
 int main(void) {
   irq_init(NULL);
@@ -97,6 +98,7 @@ int main(void) {
       REG_DMA3DAD = (unsigned)(screen + 120 * row);
       REG_DMA3CNT = 0x84000000 | 60;
     }
+    banks(&race);
     paintRace(&race, t++);
     do {
       VBlankIntrWait();
