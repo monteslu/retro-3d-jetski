@@ -1,0 +1,177 @@
+// Sprint controls, progress and the gate overlay for the Z80 targets.
+volatile __at(0xc010) u8 x;
+volatile __at(0xc011) u8 y;
+volatile __at(0xc012) u8 face;
+volatile __at(0xc013) u8 dive;
+volatile __at(0xc014) u8 age;
+volatile __at(0xc015) u8 tick;
+volatile __at(0xc016) u8 rx;
+volatile __at(0xc017) u8 ry;
+volatile __at(0xc018) u8 flip;
+volatile __at(0xc019) u8 step;
+__at(0xc400) u8 screen[1536];
+volatile __at(0xc01b) u8 surface;
+
+volatile __at(0xc030) u8 gate;
+volatile __at(0xc031) u8 score;
+volatile __at(0xc032) u8 done;
+volatile __at(0xc033) u8 progress;
+static const u8 route[]={16,12,19,16,21,15,11,16,20,14,18,12};
+void reset(void){
+ surface=gate=score=done=progress=0; x=128;y=139;tick=dive=face=flip=step=0;
+ rx=16;ry=10;age=0;
+}
+void swim(u8 pad){
+ u8 gas=pad&49;
+ if(done){
+   if(!gas)done=2;else if(done==2)reset();
+ }else{
+ face=0;
+ if((pad&4)&&x>XMIN){x-=3;face=3;}
+ if((pad&8)&&x<XMAX){x+=3;face=1;}
+ y=138+((tick>>1)&3);
+ if(gas||((progress||gate)&&!(tick&1)))progress++;
+ if(progress>=48){
+   u8 target=rx*8+4;
+   dive=(x+22<target||x>target+22);
+   if(!dive)score++;
+   progress=0;gate++;
+   if(gate>=12){done=1;surface=1;age=score<9;rx=16;ry=11;}
+   else rx=route[gate];
+ }
+ if(!done){age=progress>>1;ry=10+(progress>>3);}
+ }
+ step=face*3+(dive?2:((tick>>2)&1));
+ flip^=1;
+ if(++tick==48)tick=0;
+}
+#ifdef FLIP_STAMPS
+static void patch(void){
+#else
+void compose(void){
+
+ // The horizon is persistent in both pages. Only copy the water rows.
+ __builtin_memcpy(screen+256*BPP,(const u8*)(0x8000+256*BPP),512*BPP);
+ BANK=age+BPP+(surface?24:0);
+#endif
+ // Patch a translated list of water tiles. X is biased by 16, Y by 8.
+ // Keeping the inner loop in registers fits the largest splash in one
+ // active frame even with the 16-bit Mode 4 name table.
+ // .db 0x08 is EX AF,AF-prime. SDCC treats the quote as a character literal.
+ __asm
+ ld hl,#0x9000
+ ld b,(hl)
+ inc hl
+ ld a,b
+ or a
+ ret z
+#ifdef FLIP_STAMPS
+ ld a,(_sx)
+#else
+ ld a,(_rx)
+#endif
+ sub #16
+ ld c,a
+#ifdef FLIP_STAMPS
+ ld a,(_sy)
+#else
+ ld a,(_ry)
+#endif
+ sub #8
+ .db 0x08
+002$:
+ ld a,(hl)
+ inc hl
+ add a,c
+ cp #32
+ jr nc,004$
+ ld e,a
+ .db 0x08
+ ld d,a
+ .db 0x08
+ ld a,(hl)
+ inc hl
+ add a,d
+ sub #8
+ cp #16
+ jr nc,005$
+#if BPP==2
+ rrca
+ rrca
+ ld d,a
+ and #0xc0
+ sla e
+ or e
+ ld e,a
+ ld a,d
+ and #3
+ add a,#0xc6
+ ld d,a
+ ld a,(hl)
+ ld (de),a
+ inc de
+#ifdef FLIP_STAMPS
+ inc hl
+ ld a,(hl)
+ ld (de),a
+ jr 006$
+#else
+ ld a,d
+ cp #0xc8
+ ld a,#1
+ jr nc,003$
+ ld a,#9
+003$:
+ ld (de),a
+#endif
+#else
+ rrca
+ rrca
+ rrca
+ ld d,a
+ and #0xe0
+ or e
+ ld e,a
+ ld a,d
+ and #1
+ add a,#0xc5
+ ld d,a
+ ld a,(hl)
+ ld (de),a
+#endif
+ jr 005$
+004$:
+ inc hl
+005$:
+#ifdef FLIP_STAMPS
+ inc hl
+006$:
+#endif
+ inc hl
+ djnz 002$
+ __endasm;
+}
+
+#ifdef FLIP_STAMPS
+// The large impulse survives independently of three shorter paddle wakes.
+// Leave the next ocean copy to the slack time after uploading a hidden page.
+static void prepare(void){
+ BANK=tick==47?2:tick+3;
+ __builtin_memcpy(screen+512,(const u8*)0x8200,1024);
+}
+static void compose(void){
+ u8 slot=3;
+ if(age<(surface?32:24)){
+   sx=rx; sy=ry; BANK=age+2+(surface?24:0);
+   patch();
+ }
+ do{
+   slot--;
+   if(life[slot]<16){
+     sx=wx[slot];sy=wy[slot];BANK=life[slot]+2;
+     life[slot]++;
+     patch();
+   }
+ }while(slot);
+}
+#endif

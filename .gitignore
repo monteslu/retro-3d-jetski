@@ -1,0 +1,8 @@
+node_modules/
+build/
+.romdev/
+.DS_Store
+/downloads/*.json
+/Reef-Rush.zip
+
+/screenshots/*/lap*.png
