@@ -190,7 +190,7 @@ static FAST_DRAW void run(Race *r, int steer, int gas, int carve, int turbo) {
   if (r->place < prior)
     r->pass = 18;
 }
-#ifdef PACKED_VIDEO
+#if defined(PACKED_VIDEO) || defined(PLANAR)
 __attribute__((always_inline))
 #endif
 static inline void px(int x, int y, int c) {
@@ -223,8 +223,10 @@ static void caption(int x, int y, const char *s, int k, int c) {
         B ink = bits[line];
 #ifdef PLANAR
         B *dst = page + (L)top * 160 + (left >> 3);
-        for (int plane = 0; plane < 4; plane++, dst += 40)
-          dst[0] = dst[160] = (c & (1 << plane)) ? ink : 0;
+        dst[0] = dst[160] = (c & 1) ? ink : 0;
+        dst[40] = dst[200] = (c & 2) ? ink : 0;
+        dst[80] = dst[240] = (c & 4) ? ink : 0;
+        dst[120] = dst[280] = (c & 8) ? ink : 0;
 #else
         B *dst = back + (L)top * 160 + (left >> 2);
         U mask = ((ink & 192) ? 0xf000 : 0) | ((ink & 48) ? 0xf00 : 0) |
@@ -515,8 +517,8 @@ static FAST_DRAW void paintRace(Race *r, int t) {
       px(x + 2 * side, y + 1, 6);
     }
 #ifdef PLANAR
-  drawHero(hero + ((r->lean + 12) >> 1) * 2220L,
-           page + (OY + water - lift - 37) * 160L + 14);
+  drawHero(hero + ((r->lean + 12) >> 1) * 1184L,
+           page + (OY + water - lift - 37) * 160L + 16);
 #else
   actor(jet, 23, 29, cx, water - lift, 37, r->lean, 14, 0, 256);
 #endif

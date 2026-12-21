@@ -7,7 +7,7 @@ import systems from '../systems.json' with { type: 'json' };
 mkdirSync('previews/v2', { recursive: true });
 for (const id of Object.keys(systems)) {
   if (process.argv[2] && id !== process.argv[2]) continue;
-  const preview = id === 'nes' ? 'previews/v2/nes-reef-rush.gif' : 'previews/v2/' + id + '.gif';
+  const preview = id === 'nes' ? 'previews/v2/nes-reef-rush.gif' : id === 'amiga' ? 'previews/v2/amiga-blitter.gif' : 'previews/v2/' + id + '.gif';
   const width =
     {
       mac: 320,

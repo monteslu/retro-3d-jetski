@@ -10,7 +10,7 @@ shots = [
     ('gba', 'Game Boy|Advance', 'ARM7TDMI · Mode 4', 3.40, 9.25),
     ('snes', 'Super|Nintendo', 'S-PPU · Mode 1', 0.74, 5.5),
     ('genesis', 'Sega|Genesis', '68000 · VDP', 5.03, 5.25),
-    ('amiga', 'Amiga 500', '68000 · Bitplanes', 1.86, 4),
+    ('amiga', 'Amiga 500', '68000 · Blitter', 1.55, 4),
     ('maccolor', 'Macintosh|II Color', '8-bit QuickDraw', 2.06, 4.25),
     ('mac', 'Macintosh|II Mono', '1-bit display', 6.6, 5.25),
     ('pce', 'PC Engine', 'HuCard · HuC6270', 0.38, 4.5),

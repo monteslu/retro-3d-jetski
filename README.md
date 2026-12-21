@@ -2,7 +2,7 @@
 
 **Three laps, two courses, nineteen systems.** Bank through the S-bends of Breakwater Bay or race five rivals around Crater Atoll. Hit a ramp, straighten out in the air and catch the wake of the rider ahead.
 
-[Watch all 20 builds in 720p](downloads/Reef-Rush-20-builds-720p.mp4?raw=1) · [Download individual games](#nineteen-systems)
+[Watch all 20 builds in 720p](https://github.com/monteslu/retro-3d-jetski/releases/download/v0.1.13/Reef-Rush-20-builds-720p.mp4) · [Download individual games](#nineteen-systems)
 
 **Built with [romdev](https://romdev.org/)** · [GitHub](https://github.com/monteslu/romdev) · [Discord](https://discord.gg/y7fBeNWBrX)
 
@@ -35,7 +35,7 @@ Follow the race from Atari 2600 to Game Boy Advance. The two Macintosh II displa
 | **[MSX2](#msx2)**<br>[ROM](downloads/JetSki-msx2.rom?raw=1) · [Video](downloads/JetSki-msx2.mp4?raw=1) | [<img src="previews/v2/msx2.gif" width="320" alt="Sprint on MSX2">](screenshots/msx2/) | [<img src="screenshots/msx2/race4.png" width="320" alt="MSX2 gameplay">](screenshots/msx2/race4.png) |
 | **[Atari Lynx](#atari-lynx)**<br>[ROM](downloads/JetSki-lynx.lnx?raw=1) · [Video](downloads/JetSki-lynx.mp4?raw=1) | [<img src="previews/v2/lynx.gif" width="320" alt="Sprint on Atari Lynx">](screenshots/lynx/) | [<img src="screenshots/lynx/race3.png" width="320" alt="Atari Lynx gameplay">](screenshots/lynx/race3.png) |
 | **[PC Engine](#pc-engine)**<br>[ROM](downloads/JetSki-pce.pce?raw=1) · [Video](downloads/JetSki-pce.mp4?raw=1) | [<img src="previews/v2/pce.gif" width="320" alt="Sprint on PC Engine">](screenshots/pce/) | [<img src="screenshots/pce/race4.png" width="320" alt="PC Engine gameplay">](screenshots/pce/race4.png) |
-| **[Amiga 500](#amiga-500)**<br>[Disk](downloads/JetSki-amiga.adf?raw=1) · [Video](downloads/JetSki-amiga.mp4?raw=1) | [<img src="previews/v2/amiga.gif" width="320" alt="Crater Atoll on Amiga 500">](screenshots/amiga/) | [<img src="screenshots/amiga/race3.png" width="320" alt="Amiga 500 gameplay">](screenshots/amiga/race3.png) |
+| **[Amiga 500](#amiga-500)**<br>[Disk](downloads/JetSki-amiga.adf?raw=1) · [Video](downloads/JetSki-amiga.mp4?raw=1) | [<img src="previews/v2/amiga-blitter.gif" width="320" alt="Crater Atoll on Amiga 500">](screenshots/amiga/) | [<img src="screenshots/amiga/race3.png" width="320" alt="Amiga 500 gameplay">](screenshots/amiga/race3.png) |
 | **[Genesis](#genesis)**<br>[ROM](downloads/JetSki-genesis.bin?raw=1) · [Video](downloads/JetSki-genesis.mp4?raw=1) | [<img src="previews/v2/genesis.gif" width="320" alt="Sprint on Genesis">](screenshots/genesis/) | [<img src="screenshots/genesis/race3.png" width="320" alt="Genesis gameplay">](screenshots/genesis/race3.png) |
 | **[Super NES](#super-nes)**<br>[ROM](downloads/JetSki-snes.sfc?raw=1) · [Video](downloads/JetSki-snes.mp4?raw=1) | [<img src="previews/v2/snes.gif" width="320" alt="Sprint on Super NES">](screenshots/snes/) | [<img src="screenshots/snes/race3.png" width="320" alt="Super NES gameplay">](screenshots/snes/race3.png) |
 | **[Macintosh II Mono](#macintosh-ii-mono)**<br>[App](downloads/JetSki-mac.bin?raw=1) · [Video](downloads/JetSki-mac.mp4?raw=1) | [<img src="previews/v2/mac.gif" width="320" alt="Crater Atoll on Macintosh II Mono">](screenshots/mac/) | [<img src="screenshots/mac/race4.png" width="320" alt="Macintosh II Mono gameplay">](screenshots/mac/race4.png) |
@@ -180,7 +180,9 @@ The HuCard supplies the horizon and water from different banks. Look for the pin
 
 [Crater Atoll controls](#crater-atoll) · [Source](src/amiga.c)
 
-Boot the ADF and use a joystick. The renderer selects one of 24 distant views and projects the nearby cliffs into the four bitplanes. It transfers each 32×2 tile in eight 32-bit writes and resolves the closest cliff before painting each column. The capture script crops the PAL border and presents the 320×200 playfield at 4:3. The Amiga recording averages about 7.5 distinct frames per second, up from about 5.7 in the previous recording.
+Boot the ADF and use a joystick. At startup the 68000 expands eight wave frames in chip RAM. During the race the blitter copies the sea and skyline into the hidden page, draws pairs of cliff columns and masks the rider over the water. The CPU still projects both banks, resolves depth and draws narrow cliff edges. The skyline changes with your heading across 24 views.
+
+The [Amiga recording](downloads/JetSki-amiga.mp4?raw=1) shows **about 12.4 distinct frames per second**, up from 7.4 in the previous recording. Both videos run at 50 Hz. Counting changes with FFmpeg’s `scale=320:200,mpdecimate` gives 248 and 147 frames over 20 seconds in Romdev’s PAL emulation. The 320×200 playfield is displayed at 4:3. Race physics and music use the vertical sync clock.
 
 ### Genesis
 

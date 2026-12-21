@@ -5,12 +5,11 @@ expand:
  movea.l 24(%sp),%a0
  movea.l 28(%sp),%a2
  lea atlas,%a1
- moveq #27,%d2
+ moveq #31,%d2
  tst.w 32(%sp)
  beq 1f
- lea 560(%a0),%a0
- lea 8960(%a2),%a2
- moveq #71,%d2
+
+ moveq #67,%d2
 1:
  | Render all ten tiles in one pass. Fixed displacements remove
  | the per-tile destination increments and inner loop.
@@ -34,35 +33,9 @@ expand:
 .globl maps
 maps: .incbin "maps.bin"
 atlas: .incbin "atlas.bin"
-.globl stamp
-stamp: .incbin "stamp.bin"
 .globl hero
 hero: .incbin "hero.bin"
 .text
-.globl drawHero
-drawHero:
- movea.l 4(%sp),%a0
- movea.l 8(%sp),%a1
- movem.l %d2-%d4,-(%sp)
- moveq #36,%d4
-1:
- movem.l (%a0)+,%d0-%d2
- .set offset,0
- .rept 4
- .irp mask,%d0,%d1,%d2
- move.l offset(%a1),%d3
- and.l \mask,%d3
- or.l (%a0)+,%d3
- move.l %d3,offset(%a1)
- .set offset,offset+4
- .endr
- .set offset,offset+28
- .endr
- lea 160(%a1),%a1
- dbra %d4,1b
- movem.l (%sp)+,%d2-%d4
- rts
-
 .section .rodata
 .globl banks
 banks: .incbin "inlet.bin"
@@ -132,14 +105,35 @@ cliff:
  moveq #0,%d2
 1:
  move.w %d2,%d3
- lsr.w #6,%d3
- and.w #252,%d3
+ lsr.w #5,%d3
+ and.w #504,%d3
  lea (%a0,%d3.w),%a2
- move.b (%a2)+,(%a1)
- move.b (%a2)+,40(%a1)
- move.b (%a2)+,80(%a1)
- move.b (%a2),120(%a1)
+ move.b (%a2),(%a1)
+ move.b 2(%a2),40(%a1)
+ move.b 4(%a2),80(%a1)
+ move.b 6(%a2),120(%a1)
  suba.w #160,%a1
+ add.w %d1,%d2
+ dbra %d0,1b
+ movem.l (%sp)+,%d2-%d3/%a2
+ rts
+
+| Gather a pair of projected columns backwards into a contiguous DMA strip.
+.globl gather
+gather:
+ movea.l 4(%sp),%a0
+ movea.l 8(%sp),%a1
+ move.w 12(%sp),%d0
+ move.w 14(%sp),%d1
+ movem.l %d2-%d3/%a2,-(%sp)
+ moveq #0,%d2
+1:
+ move.w %d2,%d3
+ lsr.w #5,%d3
+ and.w #504,%d3
+ lea (%a0,%d3.w),%a2
+ move.l 4(%a2),-(%a1)
+ move.l (%a2),-(%a1)
  add.w %d1,%d2
  dbra %d0,1b
  movem.l (%sp)+,%d2-%d3/%a2

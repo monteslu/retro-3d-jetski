@@ -91,12 +91,34 @@ static void inlet(Race *r, const B *texture) {
     }
   }
 #ifdef PLANAR
+  waitBlit();
+  int slot = 0;
+  extern void gather(const B *, B *, int, int);
   extern void cliff(const B *, B *, int, int);
   for (int j = 0; j < 40; j++) {
     if (!coastDepth[j]) continue;
     B *out = page + 160L * (coastDepth[j] + OY) + j;
     out[160] = out[200] = out[240] = out[280] = 255;
-    cliff(texture + strips[j] * 256, out, heights[j] - 1, steps[j]);
+    const B *src = texture + strips[j] * 512L;
+    // Keep the fine silhouette where shore heights differ. Across the
+    // interior, overlap scaling of one strip with DMA of the preceding one.
+    if (!(j & 1) && coastDepth[j+1] && mag(coastDepth[j]-coastDepth[j+1]) <= 5 &&
+        mag(heights[j]-heights[j+1]) <= 8 && (strips[j] >> 4) == (strips[j+1] >> 4)) {
+      B *tmp = (B *)(slot ? 0x7c000L : 0x7c800L);
+      slot ^= 1;
+      int lines = heights[j];
+      gather(src, tmp + 8 * lines, lines - 1, steps[j]);
+      waitBlit();
+      out[161] = out[201] = out[241] = out[281] = 255;
+      REG(0x66) = 38;
+      PTR(0x50) = (L)tmp;
+      PTR(0x54) = (L)(out - 160L * (lines - 1));
+      REG(0x58) = (lines << 8) | 1;
+      coastDepth[j+1] = coastDepth[j];
+      j++;
+    } else cliff(src, out, heights[j] - 1, steps[j]);
   }
+  waitBlit();
+  REG(0x66) = 0;
 #endif
 }

@@ -6,21 +6,23 @@ import { engine, source } from './common.js';
 import { sea, palette } from './sea.js';
 import { quantize } from './amiga-tiles.js';
 export function makeProject() {
-  // Pre-shift each lean pose into interleaved keep masks and four planes.
-  const hero = Buffer.alloc(13 * 37 * 60);
+  // Pre-shift each lean pose into interleaved coverage masks and four planes.
+  const hero = Buffer.alloc(13 * 37 * 64);
   for (let lean = -12; lean <= 12; lean += 2)
     for (let y = 0; y < 37; y++) {
-      const base = (((lean + 12) / 2) * 37 + y) * 60;
-      hero.fill(255, base, base + 12);
+      const base = (((lean + 12) / 2) * 37 + y) * 32;
+
       const row = rider[Math.floor((y * 29) / 37)];
       for (let x = 0; x < 29; x++) {
         const c = parseInt(row[Math.floor((x * 23) / 29)], 16);
         if (Number.isNaN(c)) continue;
-        const px = 48 + Math.trunc(lean / 2) - 14 + x + Math.floor((lean * (37 - y)) / 37);
+        const px = 32 + Math.trunc(lean / 2) - 15 + x + Math.floor((lean * (37 - y)) / 37);
         const off = base + (px >> 3),
           bit = 128 >> (px & 7);
-        hero[off] &= ~bit;
-        for (let plane = 0; plane < 4; plane++) if (c & (1 << plane)) hero[off + (plane + 1) * 12] |= bit;
+        for (let plane = 0; plane < 4; plane++) {
+          hero[off + plane * 8] |= bit;
+          if (c & (1 << plane)) hero[off + plane * 8 + hero.length / 2] |= bit;
+        }
       }
     }
   // Pack each row as a keep mask plus four interleaved plane bytes.
@@ -62,16 +64,17 @@ export function makeProject() {
       } else tiles.push(tile);
     }
   }
-  const maps = Buffer.alloc(48000),
-    atlas = Buffer.alloc(32768);
+  // Only eight wave phases are expanded at boot. Keep every heading.
+  const maps = Buffer.alloc(24 * 640 + 8 * 1360), atlas = Buffer.alloc(32768);
   const pats = quantize(sky, 320).concat(quantize(tiles, 704));
-  for (let i = 0; i < 24000; i++) {
-    let j = i % 1000;
-    maps.writeUInt16BE(
-      32 *
-        (j < 320 ? sky[((i / 1000) | 0) * 320 + j].id : 320 + tiles[((i / 1000) | 0) * 680 + j - 320].id),
-      i * 2,
-    );
+  for (let sector = 0; sector < 24; sector++) {
+    for (let j = 0; j < 320; j++)
+      maps.writeUInt16BE(32 * sky[sector * 320 + j].id, sector * 640 + j * 2);
+    if (sector % 3) continue;
+    for (let j = 320; j < 1000; j++) {
+      const id = 320 + tiles[sector * 680 + j - 320].id;
+      maps.writeUInt16BE(32 * id, 15360 + sector / 3 * 1360 + (j - 320) * 2);
+    }
   }
   pats.forEach((p, i) =>
     p.forEach((c, n) => {
@@ -101,12 +104,13 @@ export function makeProject() {
     files: {
       'hero.bin': hero,
       'strips.bin': Buffer.from(strips),
-      'inlet.bin': buf,
+      // Neighboring halves of a cliff form one DMA word per plane.
+      'inlet.bin': Buffer.from(Array.from({length:32768}, (_,i) => {
+        const strip = i >> 9, next = (strip & 48) | ((strip + (i & 1)) & 15);
+        return buf[next * 256 + ((i >> 1) & 255)];
+      })),
       'maps.bin': maps,
       'atlas.bin': atlas,
-      'stamp.bin': Buffer.from(
-        Array.from({ length: 512 }, (_, n) => ((n >> 2) & (1 << (n & 3)) ? 128 >> (n >> 6) : 0)),
-      ),
     },
   };
 }

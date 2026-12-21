@@ -34,7 +34,7 @@ static void init(void) {
       list[i * 4] = 0xe0 + 4 * i;
       list[i * 4 + 1] = p + 1;
       list[i * 4 + 2] = 0xe2 + 4 * i;
-      list[i * 4 + 3] = 40 * i;
+      list[i * 4 + 3] = (p ? 0x0000 : 0x5000) + 40 * i;
     }
     list[16] = 0x102;
     list[18] = 0x100;
@@ -48,20 +48,30 @@ static void init(void) {
   }
   REG(0x96) = 0x8243;
 }
-extern void drawHero(const B *, B *);
-extern const B banks[], hero[], maps[], stamp[];
+static void waitBlit(void);
+static void drawHero(const B *mask, B *dst) {
+  waitBlit();
+  REG(0x40) = 0x0fca; // coverage ? paint : background
+  REG(0x60) = REG(0x66) = 32;
+  REG(0x62) = 0;
+  PTR(0x50) = (L)mask;
+  PTR(0x4c) = (L)(mask + 13 * 37 * 32);
+  PTR(0x48) = PTR(0x54) = (L)dst;
+  REG(0x58) = 148 * 64 + 4;
+  waitBlit();
+  REG(0x40) = 0x09f0;
+  REG(0x66) = 0;
+}
+extern const B banks[], hero[], maps[];
 extern void expand(const B *, B *, int);
-static inline void dot(int x, int y, int c) {
-  if ((unsigned)x >= 320)
-    return;
+// Compile each spray colour to four direct bit sets/clears.
+static __attribute__((always_inline)) inline void dot(int x, int y, int c) {
   B *dst = page + y * 160 + (x >> 3);
-  B mask = 128 >> (x & 7);
-  const B *inks = stamp + ((x & 7) << 6) + (c << 2);
-  B keep = ~mask;
-  dst[0] = (dst[0] & keep) | inks[0];
-  dst[40] = (dst[40] & keep) | inks[1];
-  dst[80] = (dst[80] & keep) | inks[2];
-  dst[120] = (dst[120] & keep) | inks[3];
+  U mask = 128 >> (x & 7);
+  if (c & 1) dst[0] |= mask; else dst[0] &= ~mask;
+  if (c & 2) dst[40] |= mask; else dst[40] &= ~mask;
+  if (c & 4) dst[80] |= mask; else dst[80] &= ~mask;
+  if (c & 8) dst[120] |= mask; else dst[120] &= ~mask;
 }
 #define OX 40
 #define OY 11
@@ -73,10 +83,11 @@ static inline void span(int x, int y, int width, int c) {
   while (width > 0) {
     int end = pos + width;
     B mask = (255 >> pos) & (end < 8 ? (255 << (8 - end)) : 255);
-    for (int plane = 0; plane < 4; plane++) {
-      B *d = dst + plane * 40;
-      *d = (c & (1 << plane)) ? *d | mask : *d & ~mask;
-    }
+    B keep = ~mask;
+    dst[0] = (c & 1) ? dst[0] | mask : dst[0] & keep;
+    dst[40] = (c & 2) ? dst[40] | mask : dst[40] & keep;
+    dst[80] = (c & 4) ? dst[80] | mask : dst[80] & keep;
+    dst[120] = (c & 8) ? dst[120] | mask : dst[120] & keep;
     dst++;
     width = end - 8;
     pos = 0;
@@ -86,29 +97,65 @@ static void outline(void) {
   // OUTLINE
 }
 // GAME
+// After the loader takes over, the program and descending stack occupy
+// $40000..$6ffff. Reserve 240 rows per page for offscreen cliff spans.
+// The sky is 64 lines and the water 136, with four interleaved planes.
+#define SKY ((B *)0x4000L)
+static const L seas[8] = {0x8000,0xda00,0x29800,0x2f200,0x34c00,0x3a600,0x70000,0x75a00};
+static void waitBlit(void) {
+  (void)REG(2);
+  while (REG(2) & 0x4000) {}
+}
+static void copyRows(L src, B *dst, U rows) {
+  waitBlit();
+  PTR(0x50) = src;
+  PTR(0x54) = (L)dst;
+  REG(0x58) = (rows << 8) | 20;
+}
 int main(void) {
   init();
+  REG(0x40) = 0x09f0; // A to D, no shifts or end masks
+  REG(0x42) = REG(0x64) = REG(0x66) = 0;
+  REG(0x44) = REG(0x46) = 0xffff;
+  for (int i = 0; i < 8; i++)
+    expand(maps + 15360 + i * 1360L, (B *)seas[i], 1);
+  int sky = -1;
   Race swimmer;
   reset(&swimmer);
-  int frame = 0, beat = 0;
+  // CIA-A counts vertical syncs. Preserve the 30 Hz race clock and
+  // 7.5 Hz music envelope even when a busy corner takes longer to draw.
+  volatile B *vblank = (volatile B *)0xbfe801L;
+  B last = *vblank;
+  int frame = 0, phase = 0;
+  U ticks = 0;
   for (;;) {
     U joy = REG(12);
     int fire = !(*(volatile B *)0xbfe001 & 128);
     int left = !!(joy & 512), right = !!(joy & 2), up = left ^ !!(joy & 256),
         down = right ^ !!(joy & 1);
-    int t = beat++;
-    page = (B *)((frame & 1) ? 0x20000L : 0x10000L);
+    B now = *vblank;
+    phase += (B)(now - last) * 3;
+    last = now;
+    page = (B *)((frame & 1) ? 0x20000L : 0x15000L);
+    copyRows(seas[frame & 7], page + 10240, 136);
+    while (phase >= 5) {
+      phase -= 5;
+      ticks++;
+      run(&swimmer, right - left, fire || up, down, fire);
+    }
+    U t = ticks >> 2;
     int sector = (((swimmer.heading - 13) & 255) * 24) >> 8;
-    expand(maps + (L)sector * 2000, page, 0);
-    expand(maps + (L)frame * 2000, page, 1);
+    if (sector != sky) {
+      expand(maps + (L)sector * 640, SKY, 0);
+      sky = sector;
+    }
+    copyRows((L)SKY, page, 64);
     if (!(t & 3))
       REG(0xa6) = melody[(t >> 2) & 15];
     REG(0xa8) = 14 - (t & 3) * 3;
     static const U roots[] = {1064, 796, 894, 948};
     REG(0xb8) = (fire ? 12 : 9) - (t & 3) * 2;
     REG(0xb6) = roots[(t >> 4) & 3];
-    for (int j = 0; j < 4; j++)
-      run(&swimmer, right - left, fire || up, down, fire);
     inlet(&swimmer, banks);
     paintRace(&swimmer, frame);
     sync();
