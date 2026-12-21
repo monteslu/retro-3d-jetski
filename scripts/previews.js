@@ -7,6 +7,7 @@ import systems from '../systems.json' with { type: 'json' };
 mkdirSync('previews', { recursive: true });
 for (const id of Object.keys(systems)) {
   if (process.argv[2] && id !== process.argv[2]) continue;
+  const preview = id === 'nes' ? 'previews/nes-reef-rush.gif' : 'previews/' + id + '.gif';
   const width =
     {
       mac: 320,
@@ -47,7 +48,7 @@ for (const id of Object.keys(systems)) {
     '-loop',
     '0',
     '-y',
-    'previews/' + id + '.gif',
+    preview,
   ]);
   // A 30 fps GIF alternates 3 and 4 centisecond delays. Check the muxed
   // timeline as well as its duration so no capture gets a longer last frame.
@@ -59,7 +60,7 @@ for (const id of Object.keys(systems)) {
       'packet=pts_time,duration_time',
       '-of',
       'json',
-      'previews/' + id + '.gif',
+      preview,
     ]),
   );
   assert.equal(timing.packets.length, 150, id);
