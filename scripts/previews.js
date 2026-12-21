@@ -4,16 +4,16 @@ import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import systems from '../systems.json' with { type: 'json' };
 
-mkdirSync('previews', { recursive: true });
+mkdirSync('previews/v2', { recursive: true });
 for (const id of Object.keys(systems)) {
   if (process.argv[2] && id !== process.argv[2]) continue;
-  const preview = id === 'nes' ? 'previews/nes-reef-rush.gif' : 'previews/' + id + '.gif';
+  const preview = id === 'nes' ? 'previews/v2/nes-reef-rush.gif' : 'previews/v2/' + id + '.gif';
   const width =
     {
       mac: 320,
       maccolor: 320,
       amiga: 320,
-      atari2600: 160,
+      atari2600: 320,
       gb: 160,
       gbc: 160,
       gg: 160,

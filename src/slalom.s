@@ -138,7 +138,13 @@ slideSki:
  ora face
  ora deep
  sta frame
- lda swTime
+ ; Sample a travelling swell across the hull's lateral position.
+ lda swX
+ lsr
+ lsr
+ lsr
+ clc
+ adc swTime
  lsr
  lsr
  and #15
@@ -355,7 +361,7 @@ finish:
  lda #15
 : sta swell
  rts
-jumpArc: .byte 0,0,0,0,3,7,11,15,18,21,24,26,28,30,31,32,33,33,33,32,31,30,28,26,24,21,18,15,15,13,11,9,7
+jumpArc: .byte 0,5,9,14,18,21,24,28,30,33,35,37,38,40,40,41,42,42,41,41,40,39,37,36,34,31,29,26,23,19,15,11,7
 approach: .byte 69,70,71,72,73,74,75,76,77,79,81,83,85,87,89,91,93,95,97,99,102,105,108,111,114,117,120,124,128,132,136,140
 splashPose: .byte 5,4,2,1
 course: .byte 80,64,88,96,80,72,88,96,72,64,80,88

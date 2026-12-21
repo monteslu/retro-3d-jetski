@@ -1,6 +1,21 @@
 import { inlet } from './inlet.js';
 import { horizonView } from './bay.js';
-import { light, color } from './gba-light.js';
+import { color } from './gba-light.js';
+import { surface } from './gba-sky.js';
+
+// Resample the projected ocean with the full 240-shade Mac water ramp.
+function ocean(w, h, phase) {
+  const data = surface(Math.round(256 * phase));
+  const frame = new Uint8Array(w * h);
+  for (let y = 70; y < h; y++) {
+    const row = 45 + Math.floor((y - 70) * 115 / (h - 70));
+    for (let x = 0; x < w; x++) {
+      const ink = data[row * 240 + Math.floor(x * 240 / w)];
+      frame[y * w + x] = 16 + Math.round(Math.max(0, ink - 48) * 239 / 207);
+    }
+  }
+  return frame;
+}
 import { engine, source } from './common.js';
 import { sea, palette } from './sea.js';
 export function makeProject(mono = true) {
@@ -10,7 +25,7 @@ export function makeProject(mono = true) {
     pal = palette.map((c) => ((c >> 16) * 3 + ((c >> 8) & 255) * 6 + (c & 255)) / 10);
   const maps = [];
   for (let i = 0; i < n; i++) {
-    const f = horizonView((mono ? sea : light)(w, h, i / n), w, h, i / n);
+    const f = horizonView((mono ? sea : ocean)(w, h, i / n), w, h, i / n);
     if (!mono) {
       maps.push(Buffer.from(f));
       continue;

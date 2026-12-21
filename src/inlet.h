@@ -6,6 +6,7 @@ static void inlet(Race *r, const B *texture) {
   B strips[40], heights[40];
   U steps[40];
 #endif
+  int elevation = eye(r);
   for (int side = 0; side < 2; side++) {
     int prev = 0, py = 0, ph = 0, valid = 0;
     for (int n = -1; n <= 19; n++) {
@@ -18,7 +19,16 @@ static void inlet(Race *r, const B *texture) {
         continue;
       }
       int x = 20 + (long)along(dx, dz, r->heading + 64) * 18 / d;
-      int y = 7300 / d, h = (long)p[2] * 140 / d;
+      int y = elevation / d, h = (long)p[2] * 140 / d;
+      // A vertex behind the near plane can project its next visible
+      // neighbour inside the viewport. Continue that bank to the edge.
+      if (!valid && d < 190 && x > 0 && x < 40 &&
+          (side ? x >= 20 : x < 20)) {
+        prev = side ? 40 : 0;
+        py = y + 18;
+        ph = h + (h >> 2);
+        valid = 1;
+      }
       if (valid && x != prev) {
         int start = x < prev ? x : prev, end = x > prev ? x : prev;
         if (start < 0)
@@ -27,17 +37,15 @@ static void inlet(Race *r, const B *texture) {
           end = 40;
         for (int j = start; j < end; j++) {
           int bottom = 45 + y + (j - x) * (py - y) / (prev - x);
-          if (bottom >= 157 || bottom <= coastDepth[j])
+          // The cliff can fill the near corner even when its foot projects
+          // below the visible page. Mac has 240 rows and each Amiga page
+          // spans 64 KiB. Leave one extra row for the swash below the bank.
+          if (bottom > 238 - OY || bottom <= coastDepth[j])
             continue;
-#ifndef PLANAR
-          coastDepth[j] = bottom;
-#endif
           int height = h + (j - x) * (ph - h) / (prev - x);
           if (height < 1)
             continue;
-#ifdef PLANAR
           coastDepth[j] = bottom;
-#endif
           int step = 16384 / height;
           if (height > bottom + OY + 1)
             height = bottom + OY + 1;
@@ -86,7 +94,7 @@ static void inlet(Race *r, const B *texture) {
   extern void cliff(const B *, B *, int, int);
   for (int j = 0; j < 40; j++) {
     if (!coastDepth[j]) continue;
-    B *out = page + 160 * (coastDepth[j] + OY) + j;
+    B *out = page + 160L * (coastDepth[j] + OY) + j;
     out[160] = out[200] = out[240] = out[280] = 255;
     cliff(texture + strips[j] * 256, out, heights[j] - 1, steps[j]);
   }

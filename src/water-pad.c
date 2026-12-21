@@ -24,8 +24,8 @@ volatile __at(0xc034) u8 air;
 volatile __at(0xc03b) u8 velocity;
 volatile __at(0xc03c) u8 travel;
 volatile __at(0xc03d) signed char lean;
-static const signed char heave[]={0,1,2,2,1,0,-1,-2,-2,-1,0,1,1,0,-1,-1};
-static const u8 arc[]={0,0,0,2,7,11,15,19,22,25,28,30,31,32,32,32,31,30,28,25,22,19,16,13,10,8,6};
+static const signed char heave[]={0,1,3,3,2,0,-2,-3,-3,-1,0,1,2,1,-1,-1};
+static const u8 arc[]={0,5,10,15,19,23,26,29,32,34,35,37,38,38,38,38,37,36,34,32,29,27,23,20,15,11,6};
 
 void reset(void){
  velocity=travel=lean=0;

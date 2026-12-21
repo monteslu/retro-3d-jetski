@@ -356,11 +356,23 @@ loop:
  jsr meter
  jsr blank
  jsr skyline
+ lda $43
+ rep #$20
+ and #$00ff
+ tax
+ sep #$20
+ lda arc,x
+ lsr
+ lsr
+ sta $210e
+ stz $210e
  lda $03
  lsr
  and #$3f
+ ; Two extra map rows let us tilt down over the waves at the apex.
+ ; Include one padding word so map can distinguish the dock DMA.
  ldy #$5180
- ldx #$0400
+ ldx #$0482
  jsr map
  lda $06
  ora #$40
@@ -427,7 +439,7 @@ map:
  asl
  asl
  ora #$80
- cpx #$0400
+ cpx #$0482
  bne .ready
  ora #$03
 .ready:

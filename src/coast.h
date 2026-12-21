@@ -5,6 +5,7 @@ static FAST_DRAW void banks(Race *r) {
   const unsigned *inv = (const unsigned *)0x08b00000;
   for (int x = 0; x < 120; x++)
     shoreline[x] = 0;
+  int elevation = eye(r);
   for (int side = 0; side < 2; side++) {
     int x1 = 0, y1 = 0, h1 = 0, valid = 0;
     for (int n = -2; n <= 22; n++) {
@@ -18,7 +19,7 @@ static FAST_DRAW void banks(Race *r) {
       }
       int lat = along(dx, dz, r->heading + 64);
       int recip = inv[d] >> 6;
-      int x = 60 + (((lat * 70) >> 4) * recip >> 14), y = (7300 * recip) >> 10,
+      int x = 60 + (((lat * 70) >> 4) * recip >> 14), y = (elevation * recip) >> 10,
           h = (point[2] * 140 * recip) >> 10;
       if (valid && x != x1) {
         int start = x < x1 ? x : x1, stop = x > x1 ? x : x1;

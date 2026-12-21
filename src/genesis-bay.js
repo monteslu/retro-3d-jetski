@@ -51,9 +51,9 @@ export function waves() {
   const frames = [],
     sample = [];
   for (let n = 0; n < 48; n++) {
-    const img = light(320, 224, n / 48);
+    const img = light(320, 240, n / 48);
     const tiles = [];
-    for (let j = 0; j < 1120; j++) {
+    for (let j = 0; j < 1200; j++) {
       const t = Uint8Array.from({ length: 64 }, (_, i) => {
         const x = 8 * (j % 40) + (i & 7),
           y = 8 * Math.floor(j / 40) + (i >> 3);

@@ -376,7 +376,12 @@ ENDC
  srl a
  add 7
  ld [Ry],a
+ ld a,[Xpos]
+ swap a
+ and 15
+ ld c,a
  ld a,[Tick]
+ add c
  and 15
  ld e,a
  ld d,0
@@ -839,5 +844,5 @@ Colors:
 Attributes:
  INCBIN "attributes.bin"
 
-Arc: db 0,3,9,14,18,21,23,23,22,20,17,13,9,6
+Arc: db 0,8,14,19,23,26,28,28,27,25,22,18,13,6
 Course: db 10,6,13,10,15,9,5,10,14,8,12,6

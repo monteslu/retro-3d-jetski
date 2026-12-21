@@ -41,7 +41,7 @@ export function makeProject() {
     const image = oceanFrame(n),
       buf = banks[n >> 4],
       at = (n % 16) * 2048;
-    for (let j = 0; j < 896; j++) {
+    for (let j = 0; j < 960; j++) {
       const t = block(image, j);
       if (j < 256) {
         const sky = skylineTile(j);
@@ -89,7 +89,7 @@ export function makeProject() {
   }
   dictionary.forEach((t, i) => tile(ocean, 256 + i, t));
   tiles.forEach((t, i) =>
-    banks[(i / 10240) | 0].writeUInt16LE(0x900 + t.id, ((i / 640) % 16 | 0) * 2048 + 512 + (i % 640) * 2),
+    banks[(i / 11264) | 0].writeUInt16LE(0x900 + t.id, ((i / 704) % 16 | 0) * 2048 + 512 + (i % 704) * 2),
   );
   for (let n = 0; n < 12; n++) {
     const image = model([0, 2, 4, 6][n & 3] + (n & 4 ? 8 : 0) + (n >= 8 ? 32 : 0), 32, 32);

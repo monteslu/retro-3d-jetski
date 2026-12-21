@@ -98,9 +98,9 @@ export function skylineTile(j) {
   };
 }
 export function oceanFrame(n) {
-  const frame = light(256, 224, n / 64);
+  const frame = light(256, 240, n / 64);
   const time = (n * Math.PI) / 32;
-  for (let y = 64; y < 224; y++)
+  for (let y = 64; y < 240; y++)
     for (let x = 0; x < 256; x++) {
       const pos = y * 256 + x,
         v = frame[pos];

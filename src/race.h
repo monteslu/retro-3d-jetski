@@ -36,6 +36,11 @@ static int lane(long tick, int n) {
 static int swellHeight(int phase) {
   return (sine(phase * 2) + sine(phase * 3 + 45) / 2) >> 5;
 }
+// Raise the chase camera through the jump, keeping the horizon fixed.
+// All projections share this height, including cliff feet and rival wakes.
+static inline int eye(const Race *r) {
+  return r->launch ? 7300 + 7 * r->air * (32 - r->air) : 7300;
+}
 static FAST_DRAW void run(Race *r, int steer, int gas, int carve, int turbo) {
   if (r->finished) {
     if (!gas)
@@ -260,8 +265,16 @@ static void caption(int x, int y, const char *s, int k, int c) {
   label(x, y, s, k, c);
 }
 #endif
+// Silhouette of the nearest land along each horizontal camera ray.
+static inline int hidden(int x, int base) {
+#ifdef COMPACT_HUD
+  return coastDepth[limit((x + OX) >> 3, 0, 39)] > base;
+#else
+  return shoreline[limit(x >> 1, 0, 119)] > base;
+#endif
+}
 static FAST_DRAW void actor(const unsigned char *img, int w, int h, int x,
-                            int y, int size, int lean, int paint, int flip) {
+                            int y, int size, int lean, int paint, int flip, int base) {
   if (size < 2 || x < -size || x > 239 + size || y < 0)
     return;
   int width = (size * (img == jump ? 40 : w) + h / 2) / h;
@@ -278,10 +291,17 @@ static FAST_DRAW void actor(const unsigned char *img, int w, int h, int x,
   int top = y - size, step = (h << 8) / size;
   int first = top < 0 ? -top : 0;
   int lines = limit(y, 0, 160) - top - first;
-  if (visible > 0 && lines > 0)
-    stretch(strips + rowOffsets[slot + blocks - 1] + 5 * skip,
-            page + (top + first + OY) * 160 + left + skip,
-            visible - 1, lines - 1, 160 - visible, 5 * blocks, first * step, step);
+  // Split at the occluder rather than dropping a whole rider at once.
+  for (int j = 0; j < visible && lines > 0;) {
+    int start = j;
+    while (j < visible && coastDepth[left + skip + j] <= base) j++;
+    int run = j - start;
+    if (run)
+      stretch(strips + rowOffsets[slot + blocks - 1] + 5 * (skip + start),
+              page + (top + first + OY) * 160 + left + skip + start,
+              run - 1, lines - 1, 160 - run, 5 * blocks, first * step, step);
+    j++;
+  }
   return;
 #endif
   int stepU = ((long)w << 10) / width;
@@ -302,7 +322,7 @@ static FAST_DRAW void actor(const unsigned char *img, int w, int h, int x,
     int du = flip ? -stepU : stepU;
     for (; i < stop; i++, u += du) {
       int c = row[u >> 10];
-      if (c == 255)
+      if (c == 255 || (base < 256 && hidden(xx + i, base)))
         continue;
       if (c == 14)
         c = paint;
@@ -329,7 +349,8 @@ static FAST_DRAW void actor(const unsigned char *img, int w, int h, int x,
 }
 static FAST_DRAW void paintRace(Race *r, int t) {
   int crest = swellHeight(r->phase), bow = swellHeight(r->phase + 6);
-  int h = r->heading, water = 119 - crest - ((bow - crest) * r->v >> 6),
+  int elevation = eye(r);
+  int h = r->heading, water = 119 + ((elevation - 7300) >> 7) - crest - ((bow - crest) * r->v >> 6),
       lift = r->launch ? r->air * (32 - r->air) / 6 + r->air / 3 : r->air;
   // Project anchored objects in camera space. Draw far objects first.
   struct Obj {
@@ -378,20 +399,13 @@ static FAST_DRAW void paintRace(Race *r, int t) {
   }
   for (int n = 0; n < count; n++) {
     int x = list[n].x, d = list[n].d, c = list[n].c,
-        y = 45 + 7300 / d - swellHeight(r->phase + d - 99) * 98 / d;
-#ifdef COMPACT_HUD
-    if (coastDepth[limit((x + OX) >> 3, 0, 39)] > 47 + 7300 / d)
-      continue;
-#elif defined(PACKED_VIDEO)
-    if (shoreline[limit(x >> 1, 0, 119)] > 47 + 7300 / d)
-      continue;
-#endif
+        base = 47 + elevation / d, y = base - 2 - swellHeight(r->phase + d - 99) * 98 / d;
     if (list[n].k == 1)
-      actor(mark, 14, 23, x, y, limit(5700 / d, 6, 69), 0, c, c == 13);
+      actor(mark, 14, 23, x, y, limit(5700 / d, 6, 69), 0, c, c == 13, base);
     else if (list[n].k == 2) {
       int rise = limit(3800 / d, 5, 38);
-      actor(jump, 24, 9, x, y + rise / 5, rise, 0, 14, 0);
-      if (!r->air && d < 213 && d >= 99 && mag(x - 120) < rise)
+      actor(jump, 24, 9, x, y + rise / 5, rise, 0, 14, 0, base);
+      if (!r->air && d < 213 && d >= 99 && mag(x - 120) < rise && !hidden(x, base))
         lift = limit((213 - d) / 4, 0, 10);
     }
     else {
@@ -401,9 +415,10 @@ static FAST_DRAW void paintRace(Race *r, int t) {
         int dist = d - j * 10;
         if (dist < 76)
           break;
-        int span = (10 + j * 4) * 140 / dist, sy = 45 + 7300 / dist;
+        int span = (10 + j * 4) * 140 / dist, sy = 45 + elevation / dist;
         for (int sign = -1; sign <= 1; sign += 2) {
           int wx = 120 + (long)(x - 120) * d / dist + sign * span;
+          if (hidden(wx, sy + 2)) continue;
 #ifndef COMPACT_HUD
           px(wx + sign, sy, 5);
           if ((t + j) & 1)
@@ -415,8 +430,9 @@ static FAST_DRAW void paintRace(Race *r, int t) {
         }
       }
       for (int i = 0; i < size; i++)
-        px(x + i - size / 2, y + (i * t % 3), i & 1 ? 9 : 7);
-      actor(jet, 23, 29, x, y, size, sine(t * 3 + c * 41) * size >> 10, c, 0);
+        if (!hidden(x + i - size / 2, base))
+          px(x + i - size / 2, y + (i * t % 3), i & 1 ? 9 : 7);
+      actor(jet, 23, 29, x, y, size, sine(t * 3 + c * 41) * size >> 10, c, 0, base);
     }
   }
   int cx = 120 + r->lean / 2;
@@ -465,6 +481,19 @@ static FAST_DRAW void paintRace(Race *r, int t) {
         px(center + (sine(j * 29 + t * 13) >> 5), water + j, 9);
     }
   }
+  if (r->splash) {
+    // The impact spreads along the surface and trails behind the moving hull.
+    int age = 14 - r->splash;
+    for (int a = 0; a < 256; a += WAKE_STEP * 3) {
+      int radius = 13 + age * 3 + (sine(a * 5 + t * 8) >> 5);
+      int x = cx + ((radius * sine(a + 64)) >> 7);
+      int y = water + age * 2 + ((radius * sine(a)) >> 9);
+      if (hidden(x, y)) continue;
+      px(x, y, 9);
+      px(x + 1, y, 7);
+      if (age < 9) px(x, y - 1, 8);
+    }
+  }
   if (r->v && lift < 12)
     for (int n = 0; n < (r->splash ? SPRAY_COUNT * 2 : SPRAY_COUNT); n++) {
       const signed char *point = sprayPath[(n + t * 17) & 255];
@@ -489,7 +518,7 @@ static FAST_DRAW void paintRace(Race *r, int t) {
   drawHero(hero + ((r->lean + 12) >> 1) * 2220L,
            page + (OY + water - lift - 37) * 160L + 14);
 #else
-  actor(jet, 23, 29, cx, water - lift, 37, r->lean, 14, 0);
+  actor(jet, 23, 29, cx, water - lift, 37, r->lean, 14, 0, 256);
 #endif
   // A miniature of the Cartwheel spline. The gold pip is the rider.
 #ifdef PLANAR

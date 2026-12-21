@@ -95,7 +95,7 @@ static void moveWater(u16 frame, u16 step) {
             2);
   if (step) {
     DMA_doDma(DMA_VRAM, (void *)(p + 16896), (frame & 1 ? 0xe600 : 0xc600),
-              1024, 2);
+              1152, 2);
     show(frame & 1);
   }
 }
@@ -308,6 +308,11 @@ int main(bool hard) {
     sat[num * 4 - 3] = 0;
     music(tick++, surge, air == 55 ? 32 : 0);
     VDP_waitVSync();
+    // Two additional rows of ocean sit below the usual 224-line frame.
+    // Follow the parabola without shifting the HUD or rider sprites.
+    const s16 pitch = (air * (56 - air)) >> 6;
+    VDP_setVerticalScroll(BG_A, pitch);
+    VDP_setVerticalScroll(BG_B, pitch);
     DMA_doDma(DMA_VRAM, (void *)(actors + 10368UL + pose * 384UL), 45056, 192,
               2);
     if (!(phase & 1))

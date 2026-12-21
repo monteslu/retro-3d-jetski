@@ -17,7 +17,7 @@ export function shore() {
         0,
         min(1, 0.48 + 0.49 * sin(3 * b + 1.6) + 0.38 * sin(7 * b + 1.3) + 0.15 * cos(14 * b)),
       );
-      const reach = round(205 + 120 * (1 - cliff) + 38 * sin(b * 5) + 20 * sin(b * 21));
+      const reach = max(155, round(177 + 115 * (1 - cliff) + 27 * sin(b * 5) + 16 * sin(b * 21)));
       const height = round(35 + cliff * (113 + 32 * sin(b * 12) + 10 * sin(b * 39)) + 9 * cos(b * 26));
       points.push([round(x - side * reach * sin(a)), round(z + side * reach * cos(a)), height]);
       for (let u = 0; u < 32; u++) {

@@ -89,10 +89,20 @@ int main(void) {
     previous = k;
     music(t, race.notice == 25 ? 12 : 0, race.air == 31);
     screen = (u16 *)(0x06000000 + page * 0xa000);
-    REG_DMA3SAD = 0x08020000 +
-                  ((race.time ? race.phase : t * 2) & 255) * 38400 + 45 * 240;
-    REG_DMA3DAD = (unsigned)(screen + 45 * 120);
-    REG_DMA3CNT = 0x84000000 | 6900;
+    unsigned sea = 0x08020000 + ((race.time ? race.phase : t * 2) & 255) * 38400 + 45 * 240;
+    if (race.launch) {
+      // Project the sea with the same camera height as the ramp and shore.
+      int step = (7300 << 12) / eye(&race);
+      for (int row = 0; row < 115; row++) {
+        REG_DMA3SAD = sea + ((row * step + 2048) >> 12) * 240;
+        REG_DMA3DAD = (unsigned)(screen + (45 + row) * 120);
+        REG_DMA3CNT = 0x84000000 | 60;
+      }
+    } else {
+      REG_DMA3SAD = sea;
+      REG_DMA3DAD = (unsigned)(screen + 45 * 120);
+      REG_DMA3CNT = 0x84000000 | 6900;
+    }
     int offset = ((race.heading - 13) * 4) & 1023;
     for (int row = 0; row < 45; row++) {
       REG_DMA3SAD = 0x08011000 + row * 1280 + offset;

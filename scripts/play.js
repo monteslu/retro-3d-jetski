@@ -6,7 +6,7 @@ import { target } from './targets.js';
 import { server } from './server.js';
 import { resolve, join } from 'node:path';
 
-import { mkdir } from 'node:fs/promises';
+import { mkdir, copyFile } from 'node:fs/promises';
 
 import systems from '../systems.json' with { type: 'json' };
 const platform = process.argv[2],
@@ -24,10 +24,13 @@ const machine = target(platform);
 // The PAL core sends two horizontal samples per low-resolution pixel.
 // Present the 320x200 active picture in its 4:3 display aspect ratio.
 function displayCapture(path, video = false) {
-  if (platform !== 'gb' && platform !== 'amiga') return;
+  if (!['gb','amiga','atari2600'].includes(platform)) return;
   // The DMG outputs shade indices. Apply an olive LCD transfer curve
   // after capture so Game Boy Color retains its own hardware palette.
-  const filter = platform === 'gb'
+  const filter = platform === 'atari2600'
+    ? (video ? 'crop=480:582:0:0,scale=960:720:flags=neighbor,setsar=1'
+             : 'crop=160:194:0:0,scale=320:240:flags=neighbor,setsar=1')
+    : platform === 'gb'
     ? 'format=rgb24,lutrgb=r=16+140*val/255:g=46+142*val/255:b=31+34*val/255,format=' + (video ? 'yuv420p' : 'rgb24')
     : video
     ? 'crop=1920:600:120:54,scale=960:720:flags=neighbor,setsar=1'
@@ -197,7 +200,7 @@ try {
     await seq(step(mono ? 470 : 400, 'up', 'a'));
     route = [
       step(mono ? 130 : 135, 'up', 'a'),
-      step(mono ? 72 : 80, 'up', 'a', 'left'),
+      step(mono ? 95 : 80, 'up', 'a', 'left'),
       ...Array.from({ length: 8 }, () => step(90, 'up', 'a')),
     ];
   }
@@ -209,15 +212,15 @@ try {
     // Each character holds A and the indicated direction for 16 frames.
     // Pulse turbo every third input. No savestates or memory writes.
     const line = [
-      '............................L...LRR...............R..LRRLLRR..........L.',
-      '.RLL......LRR.LRRLLLRRLL.RLL........L..LRR.......LRR.RL..L....LRRLL.....',
-      '.L...R.........R.LRRR.....L...........LLR.R.L....L........RLLRR.LRRLL...',
-      '....L....RLL........R..LRRLLRR.........L..LRR.....L.RLL..R...L..........',
-      '...LRL..RL.....LRRLLRRRLL.L...............L..RL............RR..L...L.RLL',
-      '.RLL.RLLLRR..L.RLLLRRLL...............................L..LRR....RL...LR.',
-      '.....RRLL.........R....L...LRR.L.RLL.RLLRR....L....LRRLLL....LRL..RLLRR.',
-      '....LR.....R.....LR....................LLR..RL.............R......L.....',
-      '.....L...R.L.....L.......',
+      '............................L..L.R................R..L.RLL.R........LR..',
+      'LRR......LRRLLRR.LR..LRRLLRRLL......LLRR........LRRLLRR.L....LRRLLRRLL..',
+      '..L..R.............RRL.LR...........LR.LRR....LR...LRR..................',
+      '..L..RLLRRLL......R...LRRLL.R.L.......L..LRR....LRRLLRRL....LR..........',
+      '...L...R.LRRLL.RLL.RL...LRRLL...........L..RL............RRLL....L.RLL..',
+      '....L...RLL.RLL..LRRLLRRLLRRLLRRLL.RLL....L...RLLRRLL......R..LRR.LRRLLR',
+      'R......L..RLLRRLL.......RLL....L.RLL........L...RLLRRLLRRLL.....R..R...L',
+      '........LR.............L...LRR.R.........RLLRRRRLLR.....................',
+      '.L.L...R.......LR..........',
     ].join('');
     route = Array.from(line, (d, i) =>
       step(16, 'a', ...(i % 3 === 1 ? ['b'] : []), ...(d === '.' ? [] : [d === 'L' ? 'left' : 'right'])),
@@ -256,6 +259,11 @@ try {
   } else if (process.argv.includes('--ramps')) {
     const { checkRamps } = await import('./check-ramps.js');
     await checkRamps(platform, call, route);
+    for (const phase of ['deck', 'air', 'water']) {
+      const path = join(out, 'ramp-' + phase + '.png');
+      await copyFile(resolve('build/ramps', platform, phase + '.png'), path);
+      displayCapture(path);
+    }
   } else if (win) {
     if (!['gba', 'snes', 'nes', 'genesis', 'atari2600'].includes(platform))
       throw Error('No winning replay recorded for this target');

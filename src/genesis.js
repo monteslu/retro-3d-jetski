@@ -30,7 +30,7 @@ export function makeProject() {
       b = world.subarray(n * 32768);
 
     frame.moving.forEach((p, j) => store(b, j * 32, p));
-    for (let j = 0; j < 1120; j++) {
+    for (let j = 0; j < 1200; j++) {
       const id = frame[j].id;
       const entry = j < 320 ? 960 + j : 0x2000 + (id < 150 ? (n & 1) * 150 + id : id);
       b.writeUInt16BE(entry, 15360 + 128 * Math.floor(j / 40) + 2 * (j % 40));
