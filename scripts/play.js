@@ -120,6 +120,9 @@ try {
   const skiState = async () => Buffer.from((await call('memory', {
     op: 'read', region: 'system_ram', offset: 0, length: 18, inline: true,
   })).hex, 'hex');
+  const nesResult = async () => Buffer.from((await call('memory', {
+    op: 'read', region: 'system_ram', offset: 0xac, length: 3, inline: true,
+  })).hex, 'hex');
   const snesState = async () => Buffer.from((await call('memory', {
     op: 'read', region: 'system_ram', offset: 0, length: 0x50, inline: true,
   })).hex, 'hex');
@@ -164,12 +167,15 @@ try {
       snes = platform === 'snes';
     route = [];
     for (let i = 0; i < (win ? 36 : nes ? 12 : 6); i++) {
-      const duration = nes ? (i === 0 ? 56 : i < 4 ? 52 : 43) : !i ? 136 : i < 4 ? 180 : 144;
+      // 512 half-units per gate. A level landing carries 16 half-units.
+      const duration = nes
+        ? (i === 0 ? 113 : i < 4 ? (i === 1 ? 100 : 103) : [1, 4, 8, 11].includes(i % 12) ? 83 : 86)
+        : !i ? 136 : i < 4 ? 180 : 144;
       const diff =
         bends[i % 6] * (i >= 12 && i < 24 ? -1 : 1) + (nes ? 0 : snes ? shift(i) * 0.6875 : shift(i));
       const distance = Math.round(Math.abs(diff) * (nes ? 1 : snes ? 2 : 3));
       const n = nes || snes ? distance : distance / 2;
-      const coast = nes ? 0 : Math.floor((duration - n) / 2);
+      const coast = nes && !n ? 0 : Math.floor((duration - n) / 2);
       if (snes && win && i > 0 && i < 12) {
         // Sample just past the line, before the next turn.
         assert.ok(coast >= 8);
@@ -233,10 +239,16 @@ try {
     await shot('chase');
     await seq(step(6),step(5,'select'),step(8));
     assert.equal(await phase(), 0);
-    await seq(step(48,'a'));
+    await seq(step(95,'a'));
+    const progress = async () => Buffer.from((await call('memory', {
+      op:'read', region:'system_ram', offset:0xaa, length:4, inline:true,
+    })).hex,'hex');
+    const [distance, flight, gate] = await progress();
+    assert.ok(distance >= 220 && distance < 240 && !flight && !gate, 'NES first ramp approach timing');
     await shot('ramp');
     await seq(step(24,'a'));
     assert.equal(await phase(), 2);
+    assert.deepEqual([...(await progress()).slice(2)], [1, 1]);
     await shot('air');
     await seq(step(33,'a'));
     assert.equal(await phase(), 0);
@@ -361,6 +373,10 @@ try {
       const state = await snesState();
       assert.ok(state[0x42] && state[0x41] < 9);
     }
+    if (platform === 'nes') {
+      const [gate, hits, result] = await nesResult();
+      assert.ok(gate === 12 && hits < 9 && result);
+    }
     await shot(process.argv.includes('--turbo') ? 'turbo' : 'finish');
     await seq(step(race ? 150 : 32), step(race ? 200 : 42, 'a', 'up'));
     if (platform === 'atari2600') {
@@ -371,6 +387,7 @@ try {
       const state = await snesState();
       assert.deepEqual([state[0x40], state[0x42], state[0x47]], [0, 0, 32]);
     }
+    if (platform === 'nes') assert.deepEqual([...await nesResult()], [0, 0, 0]);
     await shot('retry');
   } else if (process.argv.includes('--video')) {
     let v = await call('frame', {
